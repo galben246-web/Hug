@@ -1,0 +1,3546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#090e1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Зимний вечер · С тобой всегда тепло</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #090e1c;
+  }
+  body {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #090e1c;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    background: #090e1c;
+    isolation: isolate;
+  }
+  #scene {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    outline: none;
+    cursor: pointer;
+    animation: sceneIn 1.6s ease-out both;
+  }
+  @keyframes sceneIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 92% 78% at 50% 48%, rgba(3, 6, 15, 0) 38%, rgba(3, 6, 15, 0.26) 76%, rgba(2, 4, 10, 0.62) 100%),
+      linear-gradient(to bottom, rgba(2, 5, 13, 0.22) 0%, rgba(2, 5, 13, 0) 20%, rgba(2, 5, 13, 0) 76%, rgba(2, 4, 10, 0.34) 100%);
+  }
+  .grain {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.055;
+    mix-blend-mode: overlay;
+    background-repeat: repeat;
+    background-size: 180px 180px;
+  }
+
+  .ui {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* ── Подсказка ───────────────────────────────────────────── */
+  #hint {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + clamp(44px, 7.4dvh, 78px));
+    transform: translate(-50%, 10px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+    width: max-content;
+    max-width: 90vw;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 1.15s ease, transform 1.15s cubic-bezier(.22, .61, .36, 1);
+    pointer-events: none;
+    will-change: opacity, transform;
+  }
+  #hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .hint-line {
+    position: relative;
+    width: 38px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255, 224, 190, 0), rgba(255, 224, 190, 0.62), rgba(255, 224, 190, 0));
+  }
+  .hint-line::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    background: #ffe0b0;
+    box-shadow: 0 0 12px 2px rgba(255, 190, 112, 0.75);
+    animation: hintPulse 2.8s ease-in-out infinite;
+  }
+  @keyframes hintPulse {
+    0%, 100% { opacity: 0.45; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.18); }
+  }
+  .hint-text {
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 400;
+    letter-spacing: 0.13em;
+    color: rgba(232, 239, 252, 0.82);
+    text-shadow: 0 2px 14px rgba(3, 7, 16, 0.92), 0 0 22px rgba(255, 185, 105, 0.12);
+    white-space: nowrap;
+  }
+
+  /* ── Финальная подпись ───────────────────────────────────── */
+  #finale {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + 5.5dvh);
+    width: min(88vw, 660px);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+    will-change: opacity, transform;
+    pointer-events: none;
+  }
+  #finale.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition: opacity 1.15s ease, transform 1.15s cubic-bezier(.22, .61, .36, 1);
+  }
+  #finale .title .line { display: block; }
+  #finale .title {
+    margin: 0;
+    font-family: Georgia, "PT Serif", "Noto Serif", "Droid Serif", "Times New Roman", serif;
+    font-weight: 400;
+    font-size: clamp(16.5px, 4.85vw, 34px);
+    line-height: 1.32;
+    letter-spacing: 0.005em;
+    color: #ffead4;
+    text-wrap: balance;
+    text-shadow:
+      0 2px 18px rgba(2, 5, 13, 0.94),
+      0 0 34px rgba(255, 175, 92, 0.26),
+      0 0 2px rgba(2, 5, 13, 0.8);
+  }
+  #finale .subtitle {
+    margin: 8px 0 0;
+    font-family: Georgia, "PT Serif", "Noto Serif", "Droid Serif", "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(11px, 3.05vw, 17px);
+    line-height: 1.42;
+    letter-spacing: 0.01em;
+    color: rgba(255, 231, 207, 0.74);
+    text-wrap: balance;
+    text-shadow: 0 2px 14px rgba(2, 5, 13, 0.92);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    will-change: opacity;
+  }
+  #finale.visible .subtitle {
+    opacity: 1;
+    transition: opacity 1.1s ease 0.4s;
+  }
+
+  /* ── Кнопки ──────────────────────────────────────────────── */
+  button {
+    font-family: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #soundBtn {
+    position: absolute;
+    top: calc(var(--safe-top) + 8px);
+    right: calc(var(--safe-right) + 8px);
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #e4ecfc;
+    opacity: 0.6;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: opacity 0.3s ease, background 0.3s ease;
+    z-index: 6;
+  }
+  #soundBtn:hover { opacity: 0.92; background: rgba(12, 19, 36, 0.3); }
+  #soundBtn:focus-visible { outline: 2px solid rgba(255, 203, 130, 0.7); outline-offset: 2px; }
+  #soundBtn svg { width: 28px; height: 28px; display: block; overflow: visible; }
+  #soundBtn .waves, #soundBtn .slash { transition: opacity 0.25s ease; }
+  #soundBtn .slash { opacity: 0; }
+  #soundBtn.muted .waves { opacity: 0; }
+  #soundBtn.muted .slash { opacity: 1; }
+
+  #replay {
+    position: absolute;
+    right: calc(var(--safe-right) + 14px);
+    bottom: calc(var(--safe-bottom) + 12px);
+    min-height: 40px;
+    padding: 8px 15px 8px 13px;
+    border: 1px solid rgba(255, 221, 183, 0.18);
+    border-radius: 999px;
+    background: rgba(11, 17, 32, 0.3);
+    color: rgba(255, 236, 214, 0.82);
+    font-size: 12.5px;
+    line-height: 1;
+    letter-spacing: 0.055em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0;
+    pointer-events: none;
+    cursor: pointer;
+    transition: opacity 0.4s ease, background 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    z-index: 6;
+    will-change: opacity;
+  }
+  #replay.visible {
+    opacity: 0.62;
+    pointer-events: auto;
+    transition: opacity 0.9s ease, background 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+  }
+  #replay.visible:hover { opacity: 0.95; background: rgba(24, 27, 44, 0.5); border-color: rgba(255, 221, 183, 0.35); }
+  #replay:active { transform: scale(0.96); }
+  #replay:focus-visible { outline: 2px solid rgba(255, 203, 130, 0.7); outline-offset: 2px; }
+  #replay .arrow { font-size: 15px; line-height: 1; margin-top: -1px; opacity: 0.9; }
+
+  /* ── Альбомная ориентация и невысокие экраны ─────────────── */
+  @media (max-height: 560px), (orientation: landscape) and (max-height: 620px) {
+    /* Телефон в альбомной ориентации: подпись уходит в свободное поле слева,
+       чтобы не спорить с парой по центру и с нижним safe-area */
+    #finale.side {
+      left: calc(var(--safe-left) + 5.5vw);
+      top: 50%;
+      bottom: auto;
+      width: min(41vw, 420px);
+      text-align: left;
+      transform: translate(0, calc(-50% + 9px));
+    }
+    #finale.side.visible { transform: translate(0, -50%); transition: opacity 1.15s ease, transform 0.25s ease; }
+    #finale.side .title { font-size: clamp(15px, 2.5vw, 30px); line-height: 1.24; }
+    #finale.side .subtitle { margin-top: 7px; font-size: clamp(10.5px, 1.6vw, 16px); line-height: 1.36; }
+    #finale:not(.side) { width: min(80vw, 560px); }
+    #finale:not(.side) .title { font-size: clamp(13.5px, 4.6vw, 24px); line-height: 1.26; }
+    #finale:not(.side) .subtitle { margin-top: 4px; font-size: clamp(10px, 3vw, 14px); }
+    #hint { bottom: calc(var(--safe-bottom) + 18px); gap: 9px; }
+    .hint-text { font-size: 12px; }
+    #replay { bottom: calc(var(--safe-bottom) + 8px); right: calc(var(--safe-right) + 10px); min-height: 34px; padding: 6px 13px 6px 11px; font-size: 12px; }
+  }
+  @media (max-height: 360px) {
+    #replay { bottom: calc(var(--safe-bottom) + 4px); min-height: 32px; padding: 5px 11px 5px 9px; font-size: 11.5px; }
+  }
+  @media (max-width: 380px) and (orientation: portrait) {
+    #finale .title { font-size: 16.5px; line-height: 1.28; }
+    #finale .subtitle { margin-top: 6px; font-size: 10.8px; }
+    #replay { bottom: calc(var(--safe-bottom) + 9px); min-height: 36px; padding: 6px 13px 6px 11px; }
+  }
+  @media (max-height: 460px) {
+    #soundBtn { top: calc(var(--safe-top) + 2px); right: calc(var(--safe-right) + 4px); width: 42px; height: 42px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #scene { animation-duration: 0.01s; }
+    .hint-line::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene" aria-label="Зимний вечер в парке: двое под фонарём. Зажмите и удерживайте экран, чтобы они встретились."></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" id="grain" aria-hidden="true"></div>
+
+  <div class="ui">
+    <button id="soundBtn" type="button" aria-label="Выключить звук" aria-pressed="true" title="Звук">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9.6h3.6L12.5 5.8v12.4L7.6 14.4H4z" fill="rgba(228,236,252,0.10)"/>
+        <g class="waves">
+          <path d="M15.6 9.2c1.5 1.5 1.5 4.1 0 5.6"/>
+          <path d="M18.4 6.7c3.1 3.1 3.1 7.5 0 10.6"/>
+        </g>
+        <path class="slash" d="M15.4 9.3l5.2 5.4M20.6 9.3l-5.2 5.4"/>
+      </svg>
+    </button>
+
+    <div id="hint" aria-live="polite">
+      <span class="hint-line" aria-hidden="true"></span>
+      <span class="hint-text" id="hintText">Зажми и удерживай экран</span>
+    </div>
+
+    <div id="finale" aria-live="polite">
+      <p class="title" id="finalTitle"></p>
+      <p class="subtitle" id="finalSubtitle"></p>
+    </div>
+
+    <button id="replay" type="button" aria-label="Повторить сцену">
+      <span class="arrow" aria-hidden="true">↺</span><span id="replayText">Повторить</span>
+    </button>
+  </div>
+</div>
+
+<noscript>
+  <div style="position:fixed;inset:0;display:grid;place-items:center;color:#e9edf8;background:#090e1c;padding:24px;text-align:center;">
+    Для этой зимней сцены нужен включённый JavaScript.
+  </div>
+</noscript>
+
+<script>
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════════
+   НАСТРОЙКИ СЦЕНЫ — всё, что хочется менять, собрано здесь
+   ═══════════════════════════════════════════════════════════════ */
+const CONFIG = {
+  texts: {
+    hintText: "Зажми и удерживай экран",
+    finalTitle: "Спасибо, что ты есть. С тобой правда всегда тепло",
+    finalSubtitle: "Пусть таких моментов будет ещё больше",
+    replayText: "Повторить"
+  },
+  characters: {
+    boyHeightScale: 1.0,     // рост парня (1.0 = ~28% высоты экрана)
+    girlHeightScale: 0.90,   // рост девушки относительно парня
+    girlHairLength: 1.0      // длина прядей волос (0.7 … 1.3)
+  },
+  timings: {
+    walkDuration: 5.5,          // сек: путь от 0 до 1 при удержании
+    hugTransitionDuration: 1.1, // сек: переход в объятие
+    textFadeDelay: 1.3,         // сек после начала объятий до подписи
+    replayDelay: 3.5,           // сек после появления подписи до кнопки «Повторить»
+    hintDelay: 0.8,             // сек до первой подсказки
+    hintAfterRelease: 1.2,      // сек до возврата подсказки после отпускания
+    autoFinishAt: 0.84,         // порог, после которого сцена завершается сама
+    autoFinishDuration: 1.15,   // сек на последние шаги
+    gazePause: 0.45             // сек живой паузы «глаза в глаза»
+  },
+  autoPlay: false,              // true — сцена идёт сама, без удержания
+  snow: {
+    density: 1.0,               // множитель количества снежинок
+    speed: 1.0,                 // множитель скорости снегопада
+    hugTimeScale: 0.32,         // скорость снега в объятии
+    farCount: 56,
+    midCount: 28,
+    nearCount: 11
+  },
+  camera: {
+    startScale: 1.0,
+    endScale: 1.24,
+    focusHeight: 0.62           // точка фокуса камеры (доля роста парня от земли)
+  },
+  palette: {
+    skyTop: "#090e1c",
+    skyMid: "#141e38",
+    skyHorizon: "#212b44",
+    ground: "#171f33",
+    groundDeep: "#0f1629",
+    silhouette: "#0b0e18",
+    hair: "#0c101c",
+    scarf: "#131a2d",
+    sleeve: "#0f1424",
+    rim: "#ffcb82",
+    rimSoft: "#ffab61",
+    lampCore: "#fff4d1",
+    lampMid: "#ffbc6b",
+    lampCone: "#d97a43",
+    snow: "#f2f6ff",
+    groundGlow: "#7a5136",
+    groundGlowMid: "#3a3140",
+    gold: "#ffd27a",
+    bloom: "#ffb85c",
+    bokehWarm: "#ffb35e",
+    bokehGold: "#ffd99a",
+    bokehCool: "#8eb9ea",
+    bokehPale: "#d9e6ff"
+  }
+};
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeInOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOutSine = (t) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(t, 0, 1));
+const rgba = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
+/* Детерминированный генератор случайных чисел — сцена одинакова при каждом открытии */
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = makeRng(20270101);
+
+(() => {
+  "use strict";
+
+  const PAL = CONFIG.palette;
+  const TIM = CONFIG.timings;
+
+  /* ── DOM ─────────────────────────────────────────────────── */
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const hintEl = document.getElementById("hint");
+  const hintTextEl = document.getElementById("hintText");
+  const finaleEl = document.getElementById("finale");
+  const finalTitleEl = document.getElementById("finalTitle");
+  const finalSubtitleEl = document.getElementById("finalSubtitle");
+  const replayBtn = document.getElementById("replay");
+  const replayTextEl = document.getElementById("replayText");
+  const soundBtn = document.getElementById("soundBtn");
+  const grainEl = document.getElementById("grain");
+
+  hintTextEl.textContent = CONFIG.texts.hintText;
+  (function initFinalTitle() {
+    // Основная строка подписи: два предложения — два мягких переноса
+    const text = String(CONFIG.texts.finalTitle || "");
+    const cut = text.indexOf(". ");
+    if (cut > 0) {
+      finalTitleEl.innerHTML = "";
+      const l1 = document.createElement("span");
+      l1.className = "line";
+      l1.textContent = text.slice(0, cut + 1);
+      const l2 = document.createElement("span");
+      l2.className = "line";
+      l2.textContent = text.slice(cut + 2);
+      finalTitleEl.appendChild(l1);
+      finalTitleEl.appendChild(l2);
+    } else {
+      finalTitleEl.textContent = text;
+    }
+  })();
+  finalSubtitleEl.textContent = CONFIG.texts.finalSubtitle;
+  replayTextEl.textContent = CONFIG.texts.replayText;
+
+  /* ── Размеры и раскладка ─────────────────────────────────── */
+  const VIEW = {
+    W: 0, H: 0, dpr: 1, cx: 0, cy: 0, groundY: 0, aspect: 1,
+    baseH: 0, ub: 1, ug: 1, boyH: 100, girlH: 90,
+    boyStartX: 0, girlStartX: 0, boyMeetX: 0, girlMeetX: 0,
+    stageHalf: 0, halfGap: 0, boyTravel: 0, girlTravel: 0,
+    cycles: 2.6, boyStride: 5, girlStride: 5,
+    camFocusY: 0, lampX: 0, lampPoleX: 0, lampY: 0, lampExtent: 0,
+    ox: 0, oy: 0
+  };
+  const OS = 1.25; // запас offscreen-слоёв для параллакса и зума
+
+  function computeLayout() {
+    const W = Math.max(280, window.innerWidth);
+    const H = Math.max(280, window.innerHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const aspect = W / H;
+    let groundFrac = 0.76;
+    if (aspect > 1.7) groundFrac = 0.73;
+    else if (aspect > 1.15) groundFrac = 0.742;
+    else if (aspect < 0.52) groundFrac = 0.766;
+
+    const narrow = W < 360 ? lerp(0.9, 1, clamp((W - 280) / 80, 0, 1)) : 1;
+    const baseH = H * 0.272 * narrow;
+    const ub = baseH * CONFIG.characters.boyHeightScale / 100;
+    const ug = baseH * CONFIG.characters.girlHeightScale / 100;
+    const cx = W * 0.5;
+    const groundY = H * groundFrac;
+    const stageHalf = Math.min(W * 0.35, H * 0.32);
+    const halfGap = 11.8 * ub;
+    const boyStartX = cx - stageHalf;
+    const girlStartX = cx + stageHalf;
+    const boyMeetX = cx - halfGap;
+    const girlMeetX = cx + halfGap;
+    const travel = stageHalf - halfGap;
+    const cycles = 2.6;
+
+    Object.assign(VIEW, {
+      W, H, dpr, cx, cy: H * 0.5, groundY, aspect, baseH, ub, ug,
+      boyH: ub * 100, girlH: ug * 100,
+      boyStartX, girlStartX, boyMeetX, girlMeetX,
+      stageHalf, halfGap, boyTravel: travel, girlTravel: travel, cycles,
+      boyStride: travel / (4 * ub * cycles),
+      girlStride: travel / (4 * ug * cycles),
+      camFocusY: groundY - ub * 100 * CONFIG.camera.focusHeight,
+      lampPoleX: cx,
+      lampX: cx + 9.4 * ub,
+      lampY: groundY - 186 * ub,
+      lampExtent: 2.6 * 100 * ub,
+      ox: W * (OS - 1) * 0.5,
+      oy: H * (OS - 1) * 0.5
+    });
+
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     ФОН: кэшируемые слои, боке, снег
+     ═══════════════════════════════════════════════════════════════ */
+  const LAYERS = { sky: null, far: null, mid: null, ground: null };
+  const SPRITES = { bokeh: {}, snowSoft: null, sparkGlow: null, puff: null };
+  let BOKEH = [];
+
+  function makeLayer(drawFn) {
+    const { W, H, dpr, ox, oy } = VIEW;
+    const c = document.createElement("canvas");
+    c.width = Math.max(2, Math.round((W + 2 * ox) * dpr));
+    c.height = Math.max(2, Math.round((H + 2 * oy) * dpr));
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
+    drawFn(g, W, H, ox, oy);
+    return c;
+  }
+
+  function makeRadialSprite(size, stops) {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    for (const [p, col] of stops) gr.addColorStop(p, col);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  /* Ветвистое зимнее дерево без листьев */
+  function drawBareTree(g, x, baseY, height, color, seed, opts = {}) {
+    const r = makeRng(seed);
+    const depth = opts.depth || 5;
+    const startW = opts.width || height * 0.045;
+    const lean = opts.lean || 0;
+    const spreadK = opts.spread || 1;
+    g.save();
+    g.strokeStyle = color;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    function branch(bx, by, len, ang, w, d) {
+      const bend = (r() - 0.5) * len * 0.34;
+      const ex = bx + Math.cos(ang) * len;
+      const ey = by + Math.sin(ang) * len;
+      const mx = bx + Math.cos(ang) * len * 0.52 - Math.sin(ang) * bend;
+      const my = by + Math.sin(ang) * len * 0.52 + Math.cos(ang) * bend;
+      g.lineWidth = Math.max(0.55, w);
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.quadraticCurveTo(mx, my, ex, ey);
+      g.stroke();
+      if (d <= 0) return;
+      const n = (r() < 0.26 && d > 1) ? 3 : 2;
+      for (let i = 0; i < n; i++) {
+        let a = ang + (i - (n - 1) / 2) * (0.48 + r() * 0.34) * spreadK;
+        a += (r() - 0.5) * 0.24;
+        a = lerp(a, -Math.PI / 2, 0.11);
+        const t = 0.58 + r() * 0.24;
+        const sx = lerp(bx, ex, t);
+        const sy = lerp(by, ey, t);
+        branch(sx, sy, len * (0.62 + r() * 0.15), a, w * 0.62, d - 1);
+      }
+    }
+    branch(x, baseY, height * 0.36, -Math.PI / 2 + lean, startW, depth);
+    g.restore();
+  }
+
+  function buildSky() {
+    const { W, H, groundY, dpr } = VIEW;
+    const c = document.createElement("canvas");
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(H * dpr);
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sky = g.createLinearGradient(0, 0, 0, groundY);
+    sky.addColorStop(0, PAL.skyTop);
+    sky.addColorStop(0.42, "#0e162c");
+    sky.addColorStop(0.72, PAL.skyMid);
+    sky.addColorStop(1, PAL.skyHorizon);
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+
+    // Едва заметные звёзды в верхней части неба
+    const sr = makeRng(4411);
+    for (let i = 0; i < 34; i++) {
+      const x = sr() * W;
+      const y = sr() * H * 0.42;
+      const a = 0.1 + sr() * 0.28;
+      const rad = 0.45 + sr() * 0.75;
+      g.fillStyle = `rgba(210,225,255,${a.toFixed(3)})`;
+      g.beginPath();
+      g.arc(x, y, rad, 0, TAU);
+      g.fill();
+    }
+    // Тёплое зарево далёкого города у горизонта
+    const haze = g.createRadialGradient(W * 0.5, groundY, 10, W * 0.5, groundY, Math.max(W, H) * 0.58);
+    haze.addColorStop(0, "rgba(92,96,142,0.22)");
+    haze.addColorStop(0.45, "rgba(48,58,96,0.13)");
+    haze.addColorStop(1, "rgba(20,30,56,0)");
+    g.fillStyle = haze;
+    g.fillRect(0, 0, W, H);
+    LAYERS.sky = c;
+  }
+
+  function buildFarLayer() {
+    LAYERS.far = makeLayer((g, W, H, ox, oy) => {
+      const gy = VIEW.groundY;
+      const L = -ox - 8, R = W + ox + 8;
+      // Дальняя снежная равнина (перекрывает возможный зазор при зуме)
+      const gg = g.createLinearGradient(0, gy - 4, 0, H + oy);
+      gg.addColorStop(0, "#1d2742");
+      gg.addColorStop(0.3, "#172036");
+      gg.addColorStop(1, "#111a2e");
+      g.fillStyle = gg;
+      g.fillRect(L, gy - 2, R - L, H + oy - gy + 4);
+
+      // Далёкие силуэты города
+      const r = makeRng(90210);
+      let x = L - 20;
+      while (x < R + 20) {
+        const bw = W * (0.032 + r() * 0.045);
+        const bh = H * (0.02 + Math.pow(r(), 1.7) * 0.07);
+        const top = gy - bh;
+        g.fillStyle = "rgba(12,20,39,0.88)";
+        g.fillRect(x, top, bw, bh + 4);
+        if (r() < 0.35) g.fillRect(x + bw * 0.3, top - H * 0.012, bw * 0.38, H * 0.012);
+        if (r() < 0.22) {
+          g.fillRect(x + bw * 0.5 - 0.6, top - H * 0.025, 1.2, H * 0.025);
+        }
+        // редкие тёплые окна
+        const cols = Math.max(2, Math.floor(bw / (W * 0.015)));
+        for (let cIdx = 0; cIdx < cols; cIdx++) {
+          for (let row = 0; row < 3; row++) {
+            if (r() < 0.28) {
+              const wx = x + (cIdx + 0.35) * bw / cols;
+              const wy = top + 4 + row * 6.5;
+              if (wy < gy - 4) {
+                g.fillStyle = `rgba(255,202,128,${(0.16 + r() * 0.28).toFixed(3)})`;
+                g.fillRect(wx, wy, 1.6, 2.2);
+              }
+            }
+          }
+        }
+        x += bw + W * (0.004 + r() * 0.012);
+      }
+
+      // Дымка у горизонта
+      const hz = g.createLinearGradient(0, gy - H * 0.11, 0, gy + 2);
+      hz.addColorStop(0, "rgba(40,52,85,0)");
+      hz.addColorStop(0.72, "rgba(54,66,100,0.24)");
+      hz.addColorStop(1, "rgba(72,82,118,0.32)");
+      g.fillStyle = hz;
+      g.fillRect(L, gy - H * 0.11, R - L, H * 0.11 + 2);
+
+      // Далёкая линия деревьев
+      const tr = makeRng(7771);
+      const count = Math.ceil((R - L) / Math.max(34, W * 0.07));
+      for (let i = 0; i < count; i++) {
+        const tx = L + (i + tr() * 0.8) * (R - L) / count;
+        const th = H * (0.075 + tr() * 0.085);
+        const col = `rgba(10,17,33,${(0.62 + tr() * 0.28).toFixed(3)})`;
+        drawBareTree(g, tx, gy + 3, th, col, 1000 + i * 37, {
+          depth: 4, width: Math.max(1.2, th * 0.035), lean: (tr() - 0.5) * 0.12, spread: 0.95
+        });
+      }
+
+      // Тонкая снежная кромка на дальнем горизонте
+      g.fillStyle = "rgba(150,175,220,0.16)";
+      g.fillRect(L, gy - 1.2, R - L, 1.4);
+    });
+  }
+
+  function buildMidLayer() {
+    LAYERS.mid = makeLayer((g, W, H, ox, oy) => {
+      const gy = VIEW.groundY;
+      const L = -ox - 10, R = W + ox + 10;
+      const fh = Math.max(24, 12.5 * VIEW.ub);
+      const topY = gy - fh;
+      const gateHalf = Math.max(W * 0.085, 10.5 * VIEW.ub);
+      const fenceCol = "#0a1223";
+      const snowCol = "rgba(184,206,238,0.18)";
+
+      // Невысокая парковая ограда с проёмом под фонарём
+      const segments = [[L, VIEW.cx - gateHalf], [VIEW.cx + gateHalf, R]];
+      const postW = Math.max(3.2, 2.0 * VIEW.ub);
+      const railW = Math.max(2.2, 1.25 * VIEW.ub);
+      for (const [a, b] of segments) {
+        const len = b - a;
+        const n = Math.max(2, Math.round(len / Math.max(38, 24 * VIEW.ub)));
+        // перекладины
+        g.fillStyle = fenceCol;
+        g.fillRect(a, topY + fh * 0.24, len, railW);
+        g.fillRect(a, topY + fh * 0.68, len, railW);
+        g.fillStyle = snowCol;
+        g.fillRect(a, topY + fh * 0.24 - 0.8, len, 0.9);
+        g.fillRect(a, topY + fh * 0.68 - 0.7, len, 0.8);
+        for (let i = 0; i <= n; i++) {
+          const px = a + (i / n) * len;
+          const ph = fh * (0.92 + ((i * 37) % 11) * 0.012);
+          g.fillStyle = fenceCol;
+          g.fillRect(px - postW * 0.5, gy - ph, postW, ph + fh * 1.2);
+          // снежная шапка на столбике
+          g.fillStyle = snowCol;
+          g.beginPath();
+          g.ellipse(px, gy - ph, postW * 0.62, 1.4, 0, 0, TAU);
+          g.fill();
+        }
+      }
+      // Столбы у проёма — чуть выше
+      for (const px of [VIEW.cx - gateHalf, VIEW.cx + gateHalf]) {
+        const ph = fh * 1.34;
+        g.fillStyle = fenceCol;
+        g.fillRect(px - postW * 0.78, gy - ph, postW * 1.56, ph + fh * 1.3);
+        g.fillStyle = snowCol;
+        g.beginPath();
+        g.ellipse(px, gy - ph, postW * 0.95, 1.8, 0, 0, TAU);
+        g.fill();
+      }
+
+      // Крупные зимние деревья по краям кадра
+      const trees = [
+        { x: -0.075, h: 0.58, w: 0.026, seed: 311, lean: -0.10, depth: 6, spread: 1.04 },
+        { x: 0.048, h: 0.48, w: 0.019, seed: 512, lean: 0.2, depth: 6, spread: 1.0 },
+        { x: 0.952, h: 0.45, w: 0.018, seed: 833, lean: -0.22, depth: 6, spread: 1.0 },
+        { x: 1.075, h: 0.57, w: 0.025, seed: 977, lean: 0.12, depth: 6, spread: 1.05 }
+      ];
+      if (W / H > 1.25) {
+        trees.push({ x: 0.185, h: 0.38, w: 0.014, seed: 1212, lean: 0.16, depth: 5, spread: 0.95 });
+        trees.push({ x: 0.815, h: 0.37, w: 0.014, seed: 1414, lean: -0.18, depth: 5, spread: 0.95 });
+      }
+      for (const t of trees) {
+        const cxT = t.x * W;
+        drawBareTree(g, cxT, gy + H * 0.035, H * t.h, "#091120", t.seed, {
+          depth: t.depth,
+          width: Math.max(4, H * t.w),
+          lean: t.lean,
+          spread: t.spread
+        });
+      }
+
+      // Лёгкая дымка у основания ограды
+      const baseFog = g.createLinearGradient(0, gy - fh * 1.1, 0, gy + 10);
+      baseFog.addColorStop(0, "rgba(46,62,98,0)");
+      baseFog.addColorStop(1, "rgba(38,52,84,0.28)");
+      g.fillStyle = baseFog;
+      g.fillRect(L, gy - fh * 1.1, R - L, fh * 1.1 + 10);
+    });
+  }
+
+  function buildGroundLayer() {
+    LAYERS.ground = makeLayer((g, W, H, ox, oy) => {
+      const gy = VIEW.groundY;
+      const L = -ox - 12, R = W + ox + 12;
+      const bottom = H + oy + 12;
+
+      // Волнистая кромка снега
+      function snowTop(step) {
+        g.beginPath();
+        g.moveTo(L, bottom);
+        for (let x = L; x <= R; x += step) {
+          const y = gy + 1.6 + Math.sin(x * 0.011 + 1.2) * 2.3 + Math.sin(x * 0.029 + 0.4) * 1.0;
+          g.lineTo(x, y);
+        }
+        g.lineTo(R, bottom);
+        g.closePath();
+      }
+      snowTop(18);
+      const base = g.createLinearGradient(0, gy, 0, bottom);
+      base.addColorStop(0, "#1c2740");
+      base.addColorStop(0.16, "#182238");
+      base.addColorStop(0.55, PAL.ground);
+      base.addColorStop(1, PAL.groundDeep);
+      g.fillStyle = base;
+      g.fill();
+
+      // Мягкая световая кромка горизонта
+      g.save();
+      g.globalCompositeOperation = "screen";
+      g.beginPath();
+      for (let x = L; x <= R; x += 18) {
+        const y = gy + 1.4 + Math.sin(x * 0.011 + 1.2) * 2.3 + Math.sin(x * 0.029 + 0.4) * 1.0;
+        if (x === L) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.strokeStyle = "rgba(145,175,222,0.20)";
+      g.lineWidth = 1.3;
+      g.stroke();
+      g.restore();
+
+      // Широкий тёплый овал отражённого света под фонарём
+      const gx = lerp(VIEW.cx, VIEW.lampX, 0.45);
+      const gyOval = gy + (H - gy) * 0.30;
+      const rx = Math.min(W * 0.64, 168 * VIEW.ub);
+      const ry = rx * 0.345;
+      g.save();
+      g.translate(gx, gyOval);
+      g.scale(1, ry / rx);
+      const oval = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+      oval.addColorStop(0, rgba(PAL.groundGlow, 0.95));
+      oval.addColorStop(0.26, rgba(PAL.groundGlow, 0.72));
+      oval.addColorStop(0.56, rgba(PAL.groundGlowMid, 0.55));
+      oval.addColorStop(0.82, rgba(PAL.groundGlowMid, 0.22));
+      oval.addColorStop(1, rgba(PAL.groundGlowMid, 0));
+      g.fillStyle = oval;
+      g.beginPath();
+      g.arc(0, 0, rx, 0, TAU);
+      g.fill();
+      // Тёплое ядро отражения
+      const core = g.createRadialGradient(0, 0, 0, 0, 0, rx * 0.46);
+      core.addColorStop(0, "rgba(255,196,132,0.25)");
+      core.addColorStop(0.5, "rgba(255,160,90,0.10)");
+      core.addColorStop(1, "rgba(255,150,80,0)");
+      g.fillStyle = core;
+      g.beginPath();
+      g.arc(0, 0, rx * 0.46, 0, TAU);
+      g.fill();
+      g.restore();
+
+      // Мягкие снежные наносы и неровности
+      const dr = makeRng(3301);
+      g.save();
+      for (let i = 0; i < 7; i++) {
+        const dx = L + dr() * (R - L);
+        const dy = gy + H * (0.07 + dr() * 0.2);
+        const dw = W * (0.18 + dr() * 0.25);
+        const dh = H * (0.012 + dr() * 0.025);
+        const gr = g.createRadialGradient(dx, dy, 0, dx, dy, dw);
+        gr.addColorStop(0, i % 2 ? "rgba(180,203,238,0.055)" : "rgba(5,10,22,0.10)");
+        gr.addColorStop(1, "rgba(5,10,22,0)");
+        g.save();
+        g.translate(dx, dy);
+        g.scale(1, dh / dw);
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(0, 0, dw, 0, TAU);
+        g.fill();
+        g.restore();
+      }
+      // Тонкие линии снежных гребней
+      g.lineCap = "round";
+      for (let i = 0; i < 5; i++) {
+        const sx = L + dr() * (R - L);
+        const sy = gy + H * (0.08 + dr() * 0.15);
+        const w = W * (0.09 + dr() * 0.12);
+        g.strokeStyle = `rgba(160,188,230,${(0.045 + dr() * 0.045).toFixed(3)})`;
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.moveTo(sx - w, sy + 2);
+        g.quadraticCurveTo(sx, sy - 4 - dr() * 4, sx + w, sy + 1);
+        g.stroke();
+      }
+      // Искристость снега
+      for (let i = 0; i < 170; i++) {
+        const px = L + dr() * (R - L);
+        const py = gy + 5 + Math.pow(dr(), 1.25) * (H - gy + oy);
+        const a = 0.035 + dr() * 0.12;
+        const warm = Math.abs(px - gx) < rx * 0.75;
+        g.fillStyle = warm ? `rgba(255,214,168,${(a * 1.15).toFixed(3)})` : `rgba(190,212,244,${a.toFixed(3)})`;
+        const rr = 0.45 + dr() * 0.75;
+        g.beginPath();
+        g.arc(px, py, rr, 0, TAU);
+        g.fill();
+      }
+      g.restore();
+    });
+  }
+
+  function buildBokeh() {
+    const { W, H, groundY } = VIEW;
+    const r = makeRng(5150);
+    BOKEH = [];
+    const kinds = ["warm", "warm", "gold", "cool", "warm", "pale", "gold", "cool", "warm", "warm", "cool", "gold", "warm", "cool", "pale", "gold"];
+    const cols = {
+      warm: PAL.bokehWarm, gold: PAL.bokehGold, cool: PAL.bokehCool, pale: PAL.bokehPale
+    };
+    SPRITES.bokeh = {};
+    for (const k of Object.keys(cols)) {
+      const c = cols[k];
+      SPRITES.bokeh[k] = makeRadialSprite(128, [
+        [0, rgba(c, 0.88)],
+        [0.5, rgba(c, 0.72)],
+        [0.78, rgba(c, 0.46)],
+        [0.92, rgba(c, 0.18)],
+        [1, rgba(c, 0)]
+      ]);
+    }
+    for (let i = 0; i < 16; i++) {
+      const kind = kinds[i];
+      const size = H * (0.012 + Math.pow(r(), 1.35) * 0.035);
+      BOKEH.push({
+        x: (-0.02 + r() * 1.04) * W,
+        y: groundY - H * (0.07 + r() * 0.39),
+        r: size,
+        kind,
+        alpha: 0.16 + r() * 0.22,
+        phase: r() * TAU,
+        speed: 0.45 + r() * 0.55,
+        driftX: (r() - 0.5) * 8,
+        driftY: (r() - 0.5) * 4
+      });
+    }
+  }
+
+  function buildSprites() {
+    SPRITES.snowSoft = makeRadialSprite(64, [
+      [0, "rgba(244,248,255,0.95)"],
+      [0.38, "rgba(238,245,255,0.62)"],
+      [0.72, "rgba(230,240,255,0.20)"],
+      [1, "rgba(225,238,255,0)"]
+    ]);
+    SPRITES.sparkGlow = makeRadialSprite(64, [
+      [0, "rgba(255,248,224,1)"],
+      [0.16, "rgba(255,225,154,0.92)"],
+      [0.4, "rgba(255,184,92,0.46)"],
+      [0.72, "rgba(255,160,70,0.12)"],
+      [1, "rgba(255,150,60,0)"]
+    ]);
+    SPRITES.puff = makeRadialSprite(64, [
+      [0, "rgba(226,236,252,0.55)"],
+      [0.45, "rgba(214,228,250,0.28)"],
+      [0.78, "rgba(200,218,246,0.08)"],
+      [1, "rgba(195,214,244,0)"]
+    ]);
+  }
+
+  const SNOW = { far: [], mid: [], near: [] };
+  function resetFlake(f, layer, initial) {
+    const { W, H, dpr } = VIEW;
+    const hs = clamp(Math.sqrt(H / 844), 0.75, 1.35);
+    f.x = -30 + Math.random() * (W + 60);
+    f.y = initial ? Math.random() * (H + 30) - 20 : -20 - Math.random() * 60;
+    f.phase = Math.random() * TAU;
+    f.swayFreq = 0.5 + Math.random() * 1.1;
+    f.tw = Math.random() * TAU;
+    if (layer === "far") {
+      f.r = (0.55 + Math.random() * 0.8) * hs;
+      f.vy = (19 + Math.random() * 12) * hs;
+      f.vx = -(2 + Math.random() * 5) * hs;
+      f.sway = 4 + Math.random() * 7;
+      f.alpha = 0.28 + Math.random() * 0.3;
+    } else if (layer === "mid") {
+      f.r = (1.35 + Math.random() * 1.25) * hs;
+      f.vy = (31 + Math.random() * 16) * hs;
+      f.vx = -(3 + Math.random() * 7) * hs;
+      f.sway = 7 + Math.random() * 11;
+      f.alpha = 0.32 + Math.random() * 0.34;
+    } else {
+      f.r = (3.8 + Math.random() * 4.4) * hs;
+      f.vy = (50 + Math.random() * 26) * hs;
+      f.vx = -(5 + Math.random() * 9) * hs;
+      f.sway = 12 + Math.random() * 16;
+      f.alpha = 0.13 + Math.random() * 0.15;
+    }
+  }
+  function buildSnow() {
+    const dens = clamp(CONFIG.snow.density, 0, 3);
+    const cfg = CONFIG.snow;
+    const counts = {
+      far: Math.round(cfg.farCount * dens),
+      mid: Math.round(cfg.midCount * dens),
+      near: Math.round(cfg.nearCount * dens)
+    };
+    for (const layer of ["far", "mid", "near"]) {
+      SNOW[layer] = [];
+      for (let i = 0; i < counts[layer]; i++) {
+        const f = {};
+        resetFlake(f, layer, true);
+        SNOW[layer].push(f);
+      }
+    }
+  }
+  function updateSnow(dt, t, timeScale) {
+    const { W, H } = VIEW;
+    const ts = timeScale * CONFIG.snow.speed;
+    for (const layer of ["far", "mid", "near"]) {
+      for (const f of SNOW[layer]) {
+        f.phase += dt * 0.55 * ts;
+        f.y += f.vy * ts * dt;
+        f.x += (f.vx + Math.sin(t * f.swayFreq + f.phase) * f.sway * 0.9) * ts * dt;
+        if (f.y > H + f.r * 4 + 10) resetFlake(f, layer, false);
+        if (f.x < -50 - f.r * 3) f.x = W + 40 + f.r * 2;
+        else if (f.x > W + 50 + f.r * 3) f.x = -40 - f.r * 2;
+      }
+    }
+  }
+  function drawSnowLayer(list, soft, t) {
+    const { dpr } = VIEW;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (soft) ctx.globalCompositeOperation = "screen";
+    for (const f of list) {
+      const tw = 0.82 + 0.18 * Math.sin(t * 1.3 + f.tw);
+      ctx.globalAlpha = f.alpha * tw;
+      if (soft) {
+        const s = f.r * 4.4;
+        ctx.drawImage(SPRITES.snowSoft, f.x - s / 2, f.y - s / 2, s, s);
+      } else {
+        ctx.fillStyle = PAL.snow;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  function buildGrain() {
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 140;
+      const g = c.getContext("2d");
+      const img = g.createImageData(140, 140);
+      const r = makeRng(808);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.floor(r() * 255);
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+        img.data[i + 3] = Math.floor(r() * 70);
+      }
+      g.putImageData(img, 0, 0);
+      grainEl.style.backgroundImage = `url(${c.toDataURL("image/png")})`;
+    } catch (e) { /* необязательный декор */ }
+  }
+
+  function buildStatic() {
+    buildSky();
+    buildFarLayer();
+    buildMidLayer();
+    buildGroundLayer();
+    buildBokeh();
+    buildSprites();
+    buildSnow();
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     ЗВУК: Web Audio API, без внешних файлов
+     Всё создаётся только после первого жеста пользователя
+     ═══════════════════════════════════════════════════════════════ */
+  const Sound = (() => {
+    let ac = null;
+    let master = null;
+    let windGain = null;
+    let started = false;
+    let enabled = true;
+    let failed = false;
+
+    const APPROACH_NOTES = [523.25, 440.0, 659.25, 783.99, 587.33];
+    const HUG_CHORD = [174.61, 220.0, 261.63, 329.63, 392.0];
+
+    function safely(fn) {
+      try { fn(); } catch (e) { /* звук не должен ломать сцену */ }
+    }
+
+    function buildNoiseBuffer(context) {
+      const len = Math.floor(context.sampleRate * 4);
+      const buf = context.createBuffer(1, len, context.sampleRate);
+      const data = buf.getChannelData(0);
+      let brown = 0;
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        brown = (brown + 0.02 * white) / 1.02;
+        // мягкий розоватый шум: brown + немного сглаженного белого
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.963 * b1 + white * 0.2965164;
+        b2 = 0.57 * b2 + white * 1.0526913;
+        const pink = (b0 + b1 + b2 + white * 0.1848) * 0.16;
+        data[i] = clamp(brown * 3.0 + pink * 0.55, -1, 1);
+      }
+      // Плавная склейка петли
+      const fade = Math.floor(context.sampleRate * 0.08);
+      for (let i = 0; i < fade; i++) {
+        const k = i / fade;
+        data[i] = data[i] * k + data[len - 1 - i] * (1 - k);
+      }
+      return buf;
+    }
+
+    function init() {
+      if (failed) return;
+      if (ac) {
+        if (ac.state === "suspended") { try { ac.resume().catch(() => {}); } catch (e) {} }
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) { failed = true; return; }
+        ac = new AC();
+        master = ac.createGain();
+        master.gain.value = enabled ? 0.92 : 0;
+        master.connect(ac.destination);
+
+        if (!started) {
+          started = true;
+          const noise = buildNoiseBuffer(ac);
+
+          // Низкий мягкий зимний ветер
+          const src = ac.createBufferSource();
+          src.buffer = noise;
+          src.loop = true;
+          const lp = ac.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 330;
+          lp.Q.value = 0.35;
+          windGain = ac.createGain();
+          windGain.gain.value = 0.105;
+          src.connect(lp);
+          lp.connect(windGain);
+          windGain.connect(master);
+
+          // Медленное «дыхание» ветра
+          const lfo = ac.createOscillator();
+          lfo.type = "sine";
+          lfo.frequency.value = 0.085;
+          const lfoGain = ac.createGain();
+          lfoGain.gain.value = 0.038;
+          lfo.connect(lfoGain);
+          lfoGain.connect(windGain.gain);
+          lfo.start();
+
+          // Воздушный шелест — очень тихий, без шипения
+          const air = ac.createBufferSource();
+          air.buffer = noise;
+          air.loop = true;
+          const bp = ac.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.value = 520;
+          bp.Q.value = 0.55;
+          const airGain = ac.createGain();
+          airGain.gain.value = 0.012;
+          air.connect(bp);
+          bp.connect(airGain);
+          airGain.connect(master);
+          const airLfo = ac.createOscillator();
+          airLfo.frequency.value = 0.13;
+          const airLfoGain = ac.createGain();
+          airLfoGain.gain.value = 0.006;
+          airLfo.connect(airLfoGain);
+          airLfoGain.connect(airGain.gain);
+          airLfo.start();
+          // Лёгкое движение тембра
+          const filtLfo = ac.createOscillator();
+          filtLfo.frequency.value = 0.06;
+          const filtLfoGain = ac.createGain();
+          filtLfoGain.gain.value = 70;
+          filtLfo.connect(filtLfoGain);
+          filtLfoGain.connect(lp.frequency);
+          filtLfo.start();
+
+          src.start();
+          air.start();
+        }
+        if (ac.state === "suspended") { try { ac.resume().catch(() => {}); } catch (e) {} }
+      } catch (e) {
+        failed = true;
+        ac = null;
+        master = null;
+      }
+    }
+
+    function tone(freq, when, dur, vol, opts = {}) {
+      if (!ac || !master || !enabled) return;
+      try {
+        const t0 = ac.currentTime + Math.max(0, when);
+        const attack = opts.attack != null ? opts.attack : 0.35;
+        const type = opts.type || "sine";
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + attack);
+        if (opts.decay) {
+          g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.42), t0 + attack + opts.decay);
+        }
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        let dest = g;
+        if (ac.createStereoPanner) {
+          const pan = ac.createStereoPanner();
+          pan.pan.value = opts.pan || 0;
+          g.connect(pan);
+          dest = pan;
+        }
+        dest.connect(master);
+        const osc = ac.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.connect(g);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.08);
+
+        if (opts.octave) {
+          const og = ac.createGain();
+          og.gain.setValueAtTime(0.0001, t0);
+          og.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * opts.octave), t0 + Math.max(0.04, attack * 0.6));
+          og.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.85);
+          og.connect(dest);
+          const osc2 = ac.createOscillator();
+          osc2.type = "sine";
+          osc2.frequency.setValueAtTime(freq * 2, t0);
+          osc2.connect(og);
+          osc2.start(t0);
+          osc2.stop(t0 + dur + 0.08);
+        }
+      } catch (e) {}
+    }
+
+    function approachNote(i) {
+      if (!ac || !enabled) return;
+      const f = APPROACH_NOTES[i % APPROACH_NOTES.length];
+      const pan = [-0.18, 0.2, -0.08, 0.14, 0.02][i % 5];
+      // мягкая «музыкальная шкатулка»: почти синус с тихим обертоном
+      if (i === 0) {
+        tone(f, 0.02, 3.2, 0.016, { type: "sine", attack: 0.75, octave: 0.05, pan });
+        tone(f * 0.5, 0.02, 3.4, 0.010, { type: "sine", attack: 0.9, pan });
+      } else {
+        tone(f, 0.02, 2.9, 0.020, { type: "sine", attack: 0.08, decay: 0.9, octave: 0.14, pan });
+        tone(f * 2, 0.06, 1.8, 0.004, { type: "sine", attack: 0.05, pan: pan * -0.5 });
+      }
+    }
+
+    function hugChord() {
+      if (!ac || !enabled) return;
+      // Тёплый Fmaj9 с мягким хвостом
+      tone(87.31, 0.0, 8.6, 0.030, { type: "sine", attack: 1.25 });
+      HUG_CHORD.forEach((f, i) => {
+        tone(f, 0.05 + i * 0.11, 8.2 - i * 0.25, 0.022 + (i === 0 ? 0.006 : 0), {
+          type: i % 2 ? "sine" : "triangle",
+          attack: 0.75 + i * 0.1,
+          decay: 2.4,
+          pan: -0.3 + i * 0.15,
+          octave: 0.05
+        });
+        tone(f * 1.002, 0.05 + i * 0.11, 8.0, 0.010, { type: "sine", attack: 1.0, pan: 0.3 - i * 0.15 });
+      });
+      // Тихие «звёздочки» поверх аккорда
+      const spark = [523.25, 659.25, 783.99, 880.0, 783.99, 1046.5];
+      spark.forEach((f, i) => {
+        tone(f, 0.55 + i * 0.34, 3.0, 0.009 + (i === 0 ? 0.004 : 0), {
+          type: "sine", attack: 0.05, decay: 0.7, pan: (i % 2 ? 0.3 : -0.3), octave: 0.12
+        });
+      });
+    }
+
+    function setEnabled(on) {
+      enabled = !!on;
+      if (!ac) {
+        if (enabled) init();
+        return;
+      }
+      try {
+        const t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(enabled ? 0.92 : 0, t, 0.09);
+        if (enabled && ac.state === "suspended") ac.resume().catch(() => {});
+      } catch (e) {}
+    }
+
+    return {
+      init,
+      approachNote,
+      hugChord,
+      setEnabled,
+      isEnabled: () => enabled,
+      get supported() { return !failed; }
+    };
+  })();
+
+  /* ═══════════════════════════════════════════════════════════════
+     ФИЗИКА ТКАНИ: шарфы и пряди волос (цепочки Верле)
+     ═══════════════════════════════════════════════════════════════ */
+  class Rope {
+    constructor(segments, segLen, behind, opts = {}) {
+      this.n = segments;
+      this.segLen = segLen;
+      this.behind = behind; // -1 — лента уходит влево, +1 — вправо
+      this.off0 = opts.off0 != null ? opts.off0 : 0.3;       // наклон вниз у корня (рад)
+      this.offInf = opts.offInf != null ? opts.offInf : 1.0; // наклон вниз у кончика
+      this.flutter = opts.flutter != null ? opts.flutter : 0.1;
+      this.speed = opts.speed != null ? opts.speed : 2.1;
+      this.waveStep = opts.waveStep != null ? opts.waveStep : 0.95;
+      this.stiff = opts.stiff != null ? opts.stiff : 9;
+      this.drape = opts.drape != null ? opts.drape : 0.85;   // как сильно лента свисает при слабом ветре
+      this.seed = opts.seed != null ? opts.seed : 0;
+      this.angles = new Float64Array(segments + 1);
+      this.points = [];
+      for (let i = 0; i <= segments; i++) this.points.push({ x: 0, y: 0 });
+      this.inited = false;
+    }
+    targetAngle(i, t, windStrength) {
+      const k = i / this.n;
+      const shape = this.off0 + (this.offInf - this.off0) * Math.pow(k, 0.85);
+      const w = clamp(windStrength, 0.35, 1.6);
+      // при ходьбе лента вытягивается назад, в покое и в объятиях — мягче свисает
+      const off = shape * (1 + this.drape * (1 - w));
+      const base = (this.behind < 0 ? Math.PI : 0) + this.behind * off;
+      // бегущая волна от корня к кончику + медленное покачивание
+      const wave = Math.sin(t * this.speed - i * this.waveStep + this.seed) * this.flutter * (0.22 + 0.78 * k) * (0.55 + 0.45 * w);
+      const sway = Math.sin(t * 1.07 + this.seed * 1.7 - i * 0.33) * this.flutter * 0.6 * (0.35 + 0.65 * k);
+      return base + wave + sway;
+    }
+    reset(ax, ay, t = 0) {
+      for (let i = 1; i <= this.n; i++) this.angles[i] = this.targetAngle(i, t, 1);
+      this.inited = true;
+      this.place(ax, ay);
+    }
+    place(ax, ay) {
+      const pts = this.points;
+      pts[0].x = ax; pts[0].y = ay;
+      let x = ax, y = ay;
+      for (let i = 1; i <= this.n; i++) {
+        x += Math.cos(this.angles[i]) * this.segLen;
+        y += Math.sin(this.angles[i]) * this.segLen;
+        pts[i].x = x; pts[i].y = y;
+      }
+    }
+    update(dt, ax, ay, t, windStrength = 1) {
+      if (!this.inited) this.reset(ax, ay, t);
+      const h = Math.min(dt, 0.05);
+      for (let i = 1; i <= this.n; i++) {
+        const k = i / this.n;
+        const target = this.targetAngle(i, t, windStrength);
+        let diff = target - this.angles[i];
+        while (diff > Math.PI) diff -= TAU;
+        while (diff < -Math.PI) diff += TAU;
+        const rate = this.stiff * (1.2 - 0.45 * k);
+        this.angles[i] += diff * (1 - Math.exp(-h * rate));
+      }
+      this.place(ax, ay);
+    }
+  }
+
+  let ROPES = null;
+  function buildRopes() {
+    const { ub, ug } = VIEW;
+    const hairMul = clamp(CONFIG.characters.girlHairLength, 0.65, 1.35);
+    ROPES = {
+      boyScarf: new Rope(8, 3.85 * ub, -1, {
+        off0: 0.62, offInf: 1.24, flutter: 0.1, speed: 2.25, waveStep: 0.95, stiff: 8.5, drape: 0.95, seed: 1.3
+      }),
+      girlScarf: new Rope(6, 3.85 * ug, 1, {
+        off0: 0.62, offInf: 1.24, flutter: 0.07, speed: 1.9, waveStep: 1.05, stiff: 9, drape: 0.9, seed: 4.1
+      }),
+      girlHair: [
+        new Rope(7, 3.85 * ug * hairMul, 1, { off0: 0.92, offInf: 1.34, flutter: 0.06, speed: 1.55, waveStep: 0.8, stiff: 7.5, drape: 1.35, seed: 2.2 }),
+        new Rope(6, 3.95 * ug * hairMul, 1, { off0: 1.0, offInf: 1.42, flutter: 0.065, speed: 1.75, waveStep: 0.85, stiff: 8, drape: 1.35, seed: 3.5 }),
+        new Rope(6, 3.35 * ug * hairMul, 1, { off0: 1.08, offInf: 1.5, flutter: 0.055, speed: 1.6, waveStep: 0.9, stiff: 8.5, drape: 1.3, seed: 5.8 })
+      ],
+      widths: {
+        boyScarf: [5.2, 5.6, 5.7, 5.65, 5.55, 5.45, 5.3, 5.1, 4.8],
+        girlScarf: [3.15, 3.25, 3.1, 2.95, 2.8, 2.6, 2.35],
+        girlHair0: [4.4, 4.9, 4.7, 4.2, 3.5, 2.7, 1.8, 0.65],
+        girlHair1: [4.9, 5.3, 5.0, 4.4, 3.6, 2.7, 1.5, 0.45],
+        girlHair2: [3.6, 4.0, 3.8, 3.3, 2.7, 2.0, 1.0]
+      }
+    };
+  }
+  function resetRopes(anchors) {
+    if (!ROPES) buildRopes();
+    if (!anchors) return;
+    ROPES.boyScarf.reset(anchors.boyScarf.x, anchors.boyScarf.y);
+    ROPES.girlScarf.reset(anchors.girlScarf.x, anchors.girlScarf.y);
+    ROPES.girlHair.forEach((rope, i) => {
+      const a = anchors.girlHair[i];
+      rope.reset(a.x, a.y);
+    });
+  }
+  function updateRopes(dt, t, anchors, windStrength = 1, spread = 1, hairWindStrength = windStrength) {
+    if (!ROPES || !anchors) return;
+    ROPES.boyScarf.update(dt, anchors.boyScarf.x, anchors.boyScarf.y, t, windStrength, spread);
+    ROPES.girlScarf.update(dt, anchors.girlScarf.x, anchors.girlScarf.y, t, windStrength, spread);
+    ROPES.girlHair.forEach((rope, i) => {
+      const a = anchors.girlHair[i];
+      rope.update(dt, a.x, a.y, t, hairWindStrength * (i === 2 ? 0.86 : 1), spread);
+    });
+  }
+
+  /* Лента по точкам цепочки: точки переводятся из мировых координат в локальные координаты персонажа */
+  function drawRopeRibbon(g, rope, widths, originX, originY, facing, unit, fill) {
+    const pts = rope.points;
+    const n = pts.length;
+    if (n < 2) return;
+    const L = [], R = [];
+    for (let i = 0; i < n; i++) {
+      const p = pts[i];
+      const lx = (p.x - originX) * facing / unit;
+      const ly = (p.y - originY) / unit;
+      const a = i === 0 ? p : pts[i - 1];
+      const b = i === n - 1 ? p : pts[i + 1];
+      let tx = (b.x - a.x), ty = (b.y - a.y);
+      const tl = Math.hypot(tx, ty) || 1;
+      tx /= tl; ty /= tl;
+      // нормаль в экранных координатах, затем в локальные (отражение по x)
+      const nx = -ty * facing, ny = tx;
+      const hw = (widths[Math.min(i, widths.length - 1)] || 2) * 0.5;
+      L.push({ x: lx + nx * hw, y: ly + ny * hw });
+      R.push({ x: lx - nx * hw, y: ly - ny * hw });
+    }
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(L[0].x, L[0].y);
+    for (let i = 1; i < n - 1; i++) {
+      const mx = (L[i].x + L[i + 1].x) * 0.5, my = (L[i].y + L[i + 1].y) * 0.5;
+      g.quadraticCurveTo(L[i].x, L[i].y, mx, my);
+    }
+    g.lineTo(L[n - 1].x, L[n - 1].y);
+    // закруглённый кончик
+    const tip = { x: (L[n - 1].x + R[n - 1].x) * 0.5, y: (L[n - 1].y + R[n - 1].y) * 0.5 };
+    g.quadraticCurveTo(tip.x, tip.y, R[n - 1].x, R[n - 1].y);
+    for (let i = n - 2; i >= 1; i--) {
+      const mx = (R[i].x + R[i - 1].x) * 0.5, my = (R[i].y + R[i - 1].y) * 0.5;
+      g.quadraticCurveTo(R[i].x, R[i].y, mx, my);
+    }
+    g.lineTo(R[0].x, R[0].y);
+    g.closePath();
+    g.fill();
+    return { tip, L, R };
+  }
+
+  function drawFringe(g, tip, ref, width, fill, count = 3, len = 2.3) {
+    if (!tip || !ref) return;
+    let tx = tip.x - ref.x, ty = tip.y - ref.y;
+    const l = Math.hypot(tx, ty) || 1;
+    tx /= l; ty /= l;
+    const nx = -ty, ny = tx;
+    g.strokeStyle = fill;
+    g.lineCap = "round";
+    g.lineWidth = 0.62;
+    for (let i = 0; i < count; i++) {
+      const k = (i / (count - 1) - 0.5) * width;
+      const bx = tip.x + nx * k, by = tip.y + ny * k;
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.lineTo(bx + tx * (len + (i === 1 ? 0.5 : 0)) + nx * k * 0.28, by + ty * (len + (i === 1 ? 0.5 : 0)) + ny * k * 0.28);
+      g.stroke();
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     ОБЩИЕ ДЕТАЛИ ФИГУР: ноги, обувь, руки, варежки
+     Локальные координаты: x — вперёд по ходу взгляда, y<0 — вверх,
+     ступни стоят на y = 0, рост ≈ 100 единиц.
+     ═══════════════════════════════════════════════════════════════ */
+  function solveLeg(hipX, hipY, ankleX, ankleY, L1, L2) {
+    const dx = ankleX - hipX, dy = ankleY - hipY;
+    const d = Math.hypot(dx, dy) || 0.001;
+    const dd = clamp(d, Math.abs(L1 - L2) + 0.4, L1 + L2 - 0.04);
+    const base = Math.atan2(dy, dx);
+    const cosA = clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1);
+    const alpha = Math.acos(cosA);
+    const ang = base - alpha; // колено вперёд
+    return {
+      hx: hipX, hy: hipY,
+      kx: hipX + Math.cos(ang) * L1, ky: hipY + Math.sin(ang) * L1,
+      ax: ankleX, ay: ankleY
+    };
+  }
+
+  function bootSoleY(pitch) {
+    return Math.max(-4.0 * Math.sin(pitch) + 7.0 * Math.cos(pitch), 7.0 * Math.sin(pitch) + 7.0 * Math.cos(pitch));
+  }
+
+  function computeLegPose(p, cfg) {
+    const phase = p.gait + cfg.phaseOffset;
+    const cos = Math.cos(phase), sin = Math.sin(phase);
+    const xWalk = cfg.walkCenter + p.stride * cos;
+    const lift = Math.max(0, -sin) * cfg.liftAmp * p.walkAmt;
+    const ax = lerp(cfg.idleX, xWalk, p.walkAmt);
+    const pitch = (-0.205 * cos + 0.10 * Math.max(0, -sin)) * p.walkAmt;
+    const sole = bootSoleY(pitch);
+    const ay = -sole - lift;
+    const hx = cfg.hipX + p.sway * 0.35;
+    const hy = -51.2 + p.bob;
+    const leg = solveLeg(hx, hy, ax, ay, cfg.L1, cfg.L2);
+    leg.pitch = pitch;
+    return leg;
+  }
+
+  function drawBootLocal(g, ax, ay, pitch, fill, girl) {
+    g.save();
+    g.translate(ax, ay);
+    g.rotate(pitch);
+    g.fillStyle = fill;
+    g.beginPath();
+    if (girl) {
+      g.moveTo(-3.05, -2.9);
+      g.lineTo(2.6, -2.9);
+      g.bezierCurveTo(2.95, -1.1, 2.78, 0.9, 2.72, 2.7);
+      g.bezierCurveTo(2.72, 3.35, 2.86, 3.9, 3.15, 4.25);
+      g.bezierCurveTo(4.5, 4.38, 5.95, 4.82, 6.5, 5.85);
+      g.bezierCurveTo(6.82, 6.45, 6.5, 7.0, 5.72, 7.0);
+      g.lineTo(-2.95, 7.0);
+      g.bezierCurveTo(-3.8, 7.0, -3.98, 6.32, -3.6, 5.32);
+      g.bezierCurveTo(-3.3, 4.2, -3.16, 2.2, -3.12, 0.3);
+      g.closePath();
+    } else {
+      g.moveTo(-3.4, -3.0);
+      g.lineTo(2.95, -3.0);
+      g.bezierCurveTo(3.32, -1.4, 3.2, 0.6, 3.12, 2.55);
+      g.bezierCurveTo(3.12, 3.28, 3.22, 3.82, 3.45, 4.2);
+      g.bezierCurveTo(4.82, 4.35, 6.5, 4.8, 7.05, 5.95);
+      g.bezierCurveTo(7.3, 6.5, 7.0, 7.0, 6.15, 7.0);
+      g.lineTo(-3.3, 7.0);
+      g.bezierCurveTo(-4.2, 7.0, -4.35, 6.3, -4.0, 5.3);
+      g.bezierCurveTo(-3.65, 4.1, -3.45, 2.2, -3.44, 0.2);
+      g.closePath();
+    }
+    g.fill();
+    // тонкая снежная кромка на носке
+    g.strokeStyle = "rgba(190,212,246,0.13)";
+    g.lineWidth = 0.5;
+    g.lineCap = "round";
+    g.beginPath();
+    if (girl) {
+      g.moveTo(3.9, 4.75); g.quadraticCurveTo(5.5, 5.05, 6.1, 5.85);
+    } else {
+      g.moveTo(4.2, 4.72); g.quadraticCurveTo(6.0, 5.0, 6.65, 5.9);
+    }
+    g.stroke();
+    g.restore();
+  }
+
+  function drawLegLocal(g, leg, fill, cfg, girl) {
+    g.strokeStyle = fill;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.lineWidth = cfg.thighW;
+    g.beginPath();
+    g.moveTo(leg.hx, leg.hy);
+    g.lineTo(leg.kx, leg.ky);
+    g.stroke();
+    g.lineWidth = cfg.calfW;
+    g.beginPath();
+    g.moveTo(leg.kx, leg.ky);
+    g.lineTo(lerp(leg.kx, leg.ax, 0.86), lerp(leg.ky, leg.ay, 0.86));
+    g.stroke();
+    drawBootLocal(g, leg.ax, leg.ay, leg.pitch, fill, girl);
+  }
+
+  function solveArm(sx, sy, angle, flex, L1, L2) {
+    const ex = sx + Math.sin(angle) * L1;
+    const ey = sy + Math.cos(angle) * L1;
+    const fa = angle + flex;
+    const wx = ex + Math.sin(fa) * L2;
+    const wy = ey + Math.cos(fa) * L2;
+    return { sx, sy, ex, ey, wx, wy, fa };
+  }
+
+  function drawArmLocal(g, arm, cfg, fill) {
+    g.strokeStyle = fill;
+    g.fillStyle = fill;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    // плечо
+    g.lineWidth = cfg.upperW;
+    g.beginPath();
+    g.moveTo(arm.sx, arm.sy);
+    g.lineTo(arm.ex, arm.ey);
+    g.stroke();
+    // предплечье
+    g.lineWidth = cfg.foreW;
+    g.beginPath();
+    g.moveTo(arm.ex, arm.ey);
+    g.lineTo(arm.wx, arm.wy);
+    g.stroke();
+    // варежка
+    g.save();
+    g.translate(arm.wx, arm.wy);
+    g.rotate(-arm.fa);
+    g.beginPath();
+    g.moveTo(-1.9, -1.6);
+    g.bezierCurveTo(-2.8, -0.6, -2.8, 1.2, -2.1, 2.5);
+    g.bezierCurveTo(-1.4, 3.7, 0.5, 4.2, 1.6, 3.3);
+    g.bezierCurveTo(2.6, 2.5, 2.8, 0.9, 2.2, -0.5);
+    g.bezierCurveTo(1.8, -1.5, 1.0, -2.0, 0.1, -1.9);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  function bodyTransform(g, p) {
+    g.translate(p.sway, p.bob);
+    g.translate(0, -49);
+    g.rotate(p.lean);
+    g.translate(0, 49);
+  }
+
+  function drawTailRibbon(g, rope, widths, charX, originY, facing, unit, fill, frW = 2.6) {
+    if (!rope) return;
+    const res = drawRopeRibbon(g, rope, widths, charX, originY, facing, unit, fill);
+    if (res) {
+      const n = res.L.length;
+      const ref = { x: (res.L[n - 2].x + res.R[n - 2].x) * 0.5, y: (res.L[n - 2].y + res.R[n - 2].y) * 0.5 };
+      if (frW > 1) drawFringe(g, res.tip, ref, frW, fill, 4, 1.55);
+      else drawFringe(g, res.tip, ref, frW, fill, 3, 2.0);
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     ПАРЕНЬ (слева, смотрит вправо): объёмное зимнее пальто,
+     высокий воротник, растрёпанные волосы, длинный шарф
+     ═══════════════════════════════════════════════════════════════ */
+  const BOY_LEGS = {
+    near: { hipX: 1.55, idleX: 2.35, walkCenter: 0.45, phaseOffset: 0, liftAmp: 2.7, L1: 23.4, L2: 22.2, thighW: 6.7, calfW: 5.5 },
+    far:  { hipX: -1.8, idleX: -2.85, walkCenter: -0.55, phaseOffset: Math.PI, liftAmp: 2.5, L1: 23.2, L2: 22.0, thighW: 6.3, calfW: 5.2 }
+  };
+
+  function drawBoyArm(g, arm, fill, far) {
+    drawArmLocal(g, arm, far
+      ? { upperW: 5.4, foreW: 4.8 }
+      : { upperW: 5.9, foreW: 5.15 }, fill);
+  }
+
+  function drawBoyCoatPath(g) {
+    g.beginPath();
+    g.moveTo(-4.6, -85.6);
+    g.bezierCurveTo(-7.6, -85.4, -9.9, -83.2, -10.6, -79.4);
+    g.bezierCurveTo(-11.4, -73.6, -9.8, -67.8, -9.0, -61.8);
+    g.bezierCurveTo(-8.3, -56.0, -9.3, -49.0, -11.2, -43.6);
+    g.bezierCurveTo(-11.9, -41.6, -10.8, -40.45, -8.9, -40.4);
+    g.lineTo(7.8, -40.0);
+    g.bezierCurveTo(10.0, -39.9, 10.95, -41.1, 10.72, -43.3);
+    g.bezierCurveTo(10.1, -49.0, 8.1, -54.8, 8.8, -60.8);
+    g.bezierCurveTo(9.4, -66.6, 10.6, -72.2, 9.7, -78.6);
+    g.bezierCurveTo(9.1, -82.7, 6.8, -84.9, 3.8, -85.3);
+    g.lineTo(-0.4, -85.8);
+    g.closePath();
+  }
+
+  function drawBoyCoatDetails(g) {
+    // мягкие складки зимней куртки
+    g.lineCap = "round";
+    for (const y of [-72.5, -65.0, -57.6, -50.2, -44.2]) {
+      g.strokeStyle = "rgba(160,184,226,0.055)";
+      g.lineWidth = 0.5;
+      g.beginPath();
+      g.moveTo(-8.9, y + 0.4);
+      g.bezierCurveTo(-4.0, y - 1.1, 2.2, y - 1.0, 8.5, y + 0.25);
+      g.stroke();
+    }
+    // застёжка-молния чуть впереди
+    g.strokeStyle = "rgba(3,6,14,0.38)";
+    g.lineWidth = 0.72;
+    g.beginPath();
+    g.moveTo(6.9, -83.4);
+    g.bezierCurveTo(7.4, -75.0, 6.3, -68.0, 6.7, -60.0);
+    g.bezierCurveTo(7.0, -53.0, 7.4, -48.0, 7.3, -42.2);
+    g.stroke();
+    g.strokeStyle = "rgba(190,208,240,0.075)";
+    g.lineWidth = 0.46;
+    g.beginPath();
+    g.moveTo(7.35, -83.2);
+    g.bezierCurveTo(7.85, -75.0, 6.75, -68.0, 7.15, -60.0);
+    g.bezierCurveTo(7.45, -53.0, 7.85, -48.0, 7.75, -42.2);
+    g.stroke();
+    // небольшой карман-щёлка
+    g.strokeStyle = "rgba(178,198,232,0.07)";
+    g.lineWidth = 0.55;
+    g.beginPath();
+    g.moveTo(1.2, -55.5);
+    g.quadraticCurveTo(3.8, -53.7, 6.1, -54.5);
+    g.stroke();
+  }
+
+  function drawBoyNeck(g, fill) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(-3.1, -89.5);
+    g.bezierCurveTo(-2.5, -87.0, -2.2, -85.0, -1.9, -83.4);
+    g.lineTo(3.2, -84.0);
+    g.bezierCurveTo(3.25, -86.0, 3.1, -88.0, 2.55, -89.3);
+    g.closePath();
+    g.fill();
+  }
+
+  function drawBoyScarfWrap(g, fill) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(-6.7, -86.4);
+    g.bezierCurveTo(-7.45, -84.3, -6.6, -82.3, -4.7, -81.45);
+    g.lineTo(4.75, -80.95);
+    g.bezierCurveTo(6.55, -81.6, 7.15, -83.55, 6.2, -85.65);
+    g.bezierCurveTo(5.35, -86.65, 3.5, -86.3, 2.1, -85.6);
+    g.bezierCurveTo(-0.5, -84.25, -3.4, -84.15, -5.0, -85.95);
+    g.closePath();
+    g.fill();
+    // Второй виток шарфа
+    g.beginPath();
+    g.moveTo(-5.5, -83.9);
+    g.bezierCurveTo(-2.0, -81.2, 2.6, -81.1, 5.85, -83.0);
+    g.bezierCurveTo(5.4, -84.2, 4.6, -84.7, 3.7, -84.75);
+    g.bezierCurveTo(0.7, -83.5, -2.6, -83.55, -5.5, -85.15);
+    g.closePath();
+    g.fill();
+  }
+
+  function boyFacePath(g) {
+    g.beginPath();
+    g.moveTo(-4.5, -87.1);
+    g.bezierCurveTo(-5.95, -89.7, -6.2, -93.1, -5.2, -96.55);
+    g.bezierCurveTo(-4.2, -100.2, -0.3, -102.2, 3.45, -100.55);
+    g.bezierCurveTo(5.1, -99.65, 6.0, -98.2, 5.72, -96.5);
+    g.bezierCurveTo(5.52, -95.7, 5.62, -95.2, 6.5, -94.1);
+    g.quadraticCurveTo(7.22, -93.4, 6.3, -92.7);
+    g.bezierCurveTo(5.9, -92.5, 5.82, -92.12, 6.0, -91.72);
+    g.quadraticCurveTo(6.3, -91.3, 5.8, -90.92);
+    g.quadraticCurveTo(6.1, -90.42, 5.72, -90.0);
+    g.quadraticCurveTo(6.02, -89.42, 5.2, -88.7);
+    g.bezierCurveTo(4.0, -87.45, 1.5, -86.72, -0.8, -86.82);
+    g.bezierCurveTo(-2.3, -86.9, -3.55, -86.82, -4.5, -87.1);
+    g.closePath();
+  }
+
+  function boyHairPath(g) {
+    g.beginPath();
+    g.moveTo(-5.55, -91.0);
+    g.bezierCurveTo(-6.65, -94.0, -6.55, -98.2, -4.05, -101.05);
+    g.bezierCurveTo(-1.8, -103.35, 2.25, -103.55, 4.85, -101.2);
+    g.lineTo(6.35, -99.5);
+    g.lineTo(4.68, -99.45);
+    g.lineTo(5.85, -97.6);
+    g.lineTo(4.02, -98.18);
+    g.bezierCurveTo(3.45, -99.0, 2.3, -99.5, 1.02, -99.38);
+    g.bezierCurveTo(0.0, -98.2, -1.05, -95.95, -1.55, -93.25);
+    g.lineTo(-2.85, -94.75);
+    g.lineTo(-3.25, -92.05);
+    g.closePath();
+  }
+
+  function drawBoyHead(g, fill, hairFill, detail) {
+    g.fillStyle = fill;
+    boyFacePath(g);
+    g.fill();
+    g.fillStyle = hairFill;
+    boyHairPath(g);
+    g.fill();
+    if (detail) {
+      // едва заметный блик на волосах
+      g.strokeStyle = "rgba(158,184,228,0.08)";
+      g.lineWidth = 0.55;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(-3.5, -100.2);
+      g.quadraticCurveTo(-0.6, -101.9, 2.8, -100.7);
+      g.stroke();
+      // тень под подбородком / линия скулы — без лица, только мягкий объём
+      g.strokeStyle = "rgba(3,6,14,0.28)";
+      g.lineWidth = 0.55;
+      g.beginPath();
+      g.moveTo(-3.8, -88.2);
+      g.quadraticCurveTo(-1.4, -87.0, 0.8, -87.3);
+      g.stroke();
+    }
+  }
+
+  function drawBoyRegular(g, p) {
+    const rimPass = p.rimPass;
+    const fill = rimPass ? p.rimFill : PAL.silhouette;
+    const scarfFill = rimPass ? p.rimFill : PAL.scarf;
+    const hairFill = rimPass ? p.rimFill : PAL.hair;
+
+    // 1. Длинный шарф за спиной
+    drawTailRibbon(g, ROPES && ROPES.boyScarf, ROPES && ROPES.widths.boyScarf, p.charX, VIEW.groundY, 1, p.unit, scarfFill, 2.8);
+
+    // 2. Дальняя рука (за корпусом)
+    g.save();
+    bodyTransform(g, p);
+    const farArm = solveArm(-2.35, -79.0, p.armFar, 0.22 + 0.10 * p.walkAmt, 16.8, 15.2);
+    drawBoyArm(g, farArm, fill, true);
+    g.restore();
+
+    // 3. Ноги
+    const legFar = computeLegPose(p, BOY_LEGS.far);
+    const legNear = computeLegPose(p, BOY_LEGS.near);
+    drawLegLocal(g, legFar, fill, BOY_LEGS.far, false);
+    drawLegLocal(g, legNear, fill, BOY_LEGS.near, false);
+
+    // 4. Корпус, голова, ближняя рука
+    g.save();
+    bodyTransform(g, p);
+    g.fillStyle = fill;
+    drawBoyCoatPath(g);
+    g.fill();
+    if (!rimPass) drawBoyCoatDetails(g);
+
+    drawBoyNeck(g, fill);
+    drawBoyScarfWrap(g, scarfFill);
+    drawBoyHead(g, fill, hairFill, !rimPass);
+
+    const nearArm = solveArm(1.15, -79.15, p.armNear, 0.24 + 0.12 * p.walkAmt, 17.0, 15.4);
+    drawBoyArm(g, nearArm, fill, false);
+    g.restore();
+  }
+
+  /* Отрисовка парня с мягким тёплым контровым светом (2 прохода + силуэт) */
+  function renderBoy(g, p) {
+    // мягкое свечение по краю
+    g.save();
+    g.translate(0.48, -1.55);
+    const soft = g.createLinearGradient(0, -104, 0, 6);
+    soft.addColorStop(0, rgba(PAL.rimSoft, 0.34));
+    soft.addColorStop(0.55, rgba(PAL.rimSoft, 0.20));
+    soft.addColorStop(1, rgba(PAL.rimSoft, 0.06));
+    drawBoyRegular(g, Object.assign({}, p, { rimPass: true, rimFill: soft }));
+    g.restore();
+    // чёткий контур со стороны фонаря
+    g.save();
+    g.translate(0.8 * (p.rimDirX || 1), -0.95);
+    const rim = g.createLinearGradient(0, -104, 0, 5);
+    rim.addColorStop(0, rgba(PAL.rim, 0.96));
+    rim.addColorStop(0.42, rgba(PAL.rim, 0.86));
+    rim.addColorStop(0.8, rgba(PAL.rimSoft, 0.52));
+    rim.addColorStop(1, rgba(PAL.rimSoft, 0.22));
+    drawBoyRegular(g, Object.assign({}, p, { rimPass: true, rimFill: rim }));
+    g.restore();
+    // основной тёмный силуэт
+    drawBoyRegular(g, Object.assign({}, p, { rimPass: false }));
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     ДЕВУШКА (справа, смотрит влево): мягкое пальто-пуховик с
+     расклёшенным подолом, длинные развивающиеся пряди, шарф
+     ═══════════════════════════════════════════════════════════════ */
+  const GIRL_LEGS = {
+    near: { hipX: 1.35, idleX: 2.15, walkCenter: 0.35, phaseOffset: 0, liftAmp: 2.55, L1: 23.6, L2: 22.5, thighW: 5.85, calfW: 4.75 },
+    far:  { hipX: -1.55, idleX: -2.45, walkCenter: -0.45, phaseOffset: Math.PI, liftAmp: 2.35, L1: 23.3, L2: 22.2, thighW: 5.55, calfW: 4.5 }
+  };
+
+  function drawGirlArm(g, arm, fill, far) {
+    drawArmLocal(g, arm, far
+      ? { upperW: 4.45, foreW: 3.9 }
+      : { upperW: 4.95, foreW: 4.3 }, fill);
+  }
+
+  function drawGirlCoatPath(g) {
+    g.beginPath();
+    g.moveTo(-4.1, -85.0);
+    g.bezierCurveTo(-6.3, -84.6, -8.25, -82.4, -8.95, -78.8);
+    g.bezierCurveTo(-9.55, -73.0, -8.15, -67.0, -7.45, -61.0);
+    g.bezierCurveTo(-6.9, -55.6, -8.0, -49.0, -11.65, -42.25);
+    g.bezierCurveTo(-12.6, -39.95, -11.3, -38.85, -9.4, -38.85);
+    g.lineTo(8.55, -38.4);
+    g.bezierCurveTo(10.8, -38.35, 12.15, -39.25, 12.3, -41.4);
+    g.bezierCurveTo(12.25, -47.0, 9.4, -53.8, 8.75, -59.7);
+    g.bezierCurveTo(8.2, -65.4, 9.15, -71.0, 8.35, -77.2);
+    g.bezierCurveTo(7.75, -82.0, 5.75, -84.2, 3.35, -84.7);
+    g.lineTo(-0.4, -85.2);
+    g.closePath();
+  }
+
+  function drawGirlCoatDetails(g) {
+    g.lineCap = "round";
+    // стёганые дуги пуховика
+    const rows = [
+      [-7.9, 8.0, -73.0], [-7.4, 8.0, -66.2], [-7.0, 7.8, -59.3],
+      [-7.5, 8.3, -52.2], [-8.9, 9.4, -45.5], [-10.6, 11.2, -40.7]
+    ];
+    for (const [x0, x1, y] of rows) {
+      g.strokeStyle = "rgba(176,198,232,0.062)";
+      g.lineWidth = 0.5;
+      g.beginPath();
+      g.moveTo(x0, y + 0.3);
+      g.bezierCurveTo(x0 + (x1 - x0) * 0.3, y + 1.5, x0 + (x1 - x0) * 0.72, y + 1.45, x1, y - 0.35);
+      g.stroke();
+      g.strokeStyle = "rgba(3,6,14,0.22)";
+      g.lineWidth = 0.62;
+      g.beginPath();
+      g.moveTo(x0 + 0.2, y + 0.95);
+      g.bezierCurveTo(x0 + (x1 - x0) * 0.3, y + 2.1, x0 + (x1 - x0) * 0.72, y + 2.05, x1 - 0.1, y + 0.3);
+      g.stroke();
+    }
+    // передняя застёжка
+    g.strokeStyle = "rgba(3,6,14,0.4)";
+    g.lineWidth = 0.68;
+    g.beginPath();
+    g.moveTo(5.9, -83.6);
+    g.bezierCurveTo(6.45, -76.0, 5.65, -67.0, 6.25, -59.0);
+    g.bezierCurveTo(6.7, -51.0, 8.1, -43.5, 8.9, -39.0);
+    g.stroke();
+    g.strokeStyle = "rgba(194,212,242,0.075)";
+    g.lineWidth = 0.45;
+    g.beginPath();
+    g.moveTo(6.3, -83.3);
+    g.bezierCurveTo(6.85, -76.0, 6.05, -67.0, 6.65, -59.0);
+    g.bezierCurveTo(7.1, -51.0, 8.5, -43.5, 9.3, -39.1);
+    g.stroke();
+    // пуговки
+    for (const y of [-73.5, -63.4, -53.3, -44.0]) {
+      g.fillStyle = "rgba(214,196,168,0.22)";
+      g.beginPath();
+      g.arc(6.15 + (y + 60) * -0.018 + 0.2, y, 0.62, 0, TAU);
+      g.fill();
+    }
+  }
+
+  function drawGirlNeck(g, fill) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(-2.7, -89.5);
+    g.bezierCurveTo(-2.25, -87.0, -2.0, -85.0, -1.8, -83.4);
+    g.lineTo(2.8, -84.0);
+    g.bezierCurveTo(2.85, -86.0, 2.72, -88.0, 2.25, -89.3);
+    g.closePath();
+    g.fill();
+  }
+
+  function drawGirlScarfWrap(g, fill) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(-5.45, -86.05);
+    g.bezierCurveTo(-6.05, -84.35, -5.4, -82.75, -3.85, -82.15);
+    g.lineTo(3.95, -81.65);
+    g.bezierCurveTo(5.5, -82.2, 5.9, -83.85, 5.05, -85.4);
+    g.bezierCurveTo(4.3, -86.2, 2.95, -85.9, 1.8, -85.2);
+    g.bezierCurveTo(-0.4, -84.2, -2.7, -84.15, -4.05, -85.55);
+    g.closePath();
+    g.fill();
+    // мягкая складка второго витка
+    g.beginPath();
+    g.moveTo(-5.0, -83.7);
+    g.bezierCurveTo(-2.0, -81.3, 2.0, -81.15, 4.95, -82.85);
+    g.bezierCurveTo(4.55, -83.85, 3.8, -84.25, 3.05, -84.25);
+    g.bezierCurveTo(0.65, -83.25, -2.15, -83.25, -5.0, -84.75);
+    g.closePath();
+    g.fill();
+  }
+
+  function girlHairCapPath(g) {
+    g.beginPath();
+    g.moveTo(-5.15, -86.3);
+    g.bezierCurveTo(-6.85, -89.0, -7.15, -94.0, -5.95, -98.0);
+    g.bezierCurveTo(-4.75, -101.75, -1.2, -103.75, 2.65, -102.75);
+    g.bezierCurveTo(4.9, -102.15, 6.45, -100.15, 6.0, -98.0);
+    g.bezierCurveTo(5.75, -97.1, 4.55, -96.75, 3.3, -97.15);
+    g.bezierCurveTo(2.15, -97.5, 1.2, -98.55, 0.15, -98.6);
+    g.bezierCurveTo(-0.85, -96.6, -1.55, -94.4, -2.08, -91.6);
+    g.bezierCurveTo(-2.9, -92.4, -3.55, -93.8, -3.9, -95.45);
+    g.bezierCurveTo(-4.5, -92.5, -4.68, -89.6, -5.15, -86.3);
+    g.closePath();
+  }
+
+  function drawGirlHead(g, fill, hairFill, detail) {
+    g.fillStyle = fill;
+    boyFacePath(g);
+    g.fill();
+    g.fillStyle = hairFill;
+    girlHairCapPath(g);
+    g.fill();
+    if (detail) {
+      // мягкий блик на волосах
+      g.strokeStyle = "rgba(164,188,232,0.09)";
+      g.lineWidth = 0.55;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(-4.5, -98.8);
+      g.bezierCurveTo(-2.8, -101.6, 0.4, -102.3, 3.1, -100.6);
+      g.stroke();
+      // лёгкая прядь у виска
+      g.strokeStyle = "rgba(3,6,14,0.35)";
+      g.lineWidth = 0.5;
+      g.beginPath();
+      g.moveTo(1.5, -98.0);
+      g.quadraticCurveTo(0.1, -96.0, -0.75, -93.3);
+      g.stroke();
+    }
+  }
+
+  function drawGirlRegular(g, p) {
+    const rimPass = p.rimPass;
+    const fill = rimPass ? p.rimFill : PAL.silhouette;
+    const scarfFill = rimPass ? p.rimFill : PAL.scarf;
+    const hairFill = rimPass ? p.rimFill : PAL.hair;
+
+    // 1. Пряди волос и шарф, летящие за спиной
+    if (ROPES) {
+      for (let i = 2; i >= 0; i--) {
+        const rope = ROPES.girlHair[i];
+        drawTailRibbon(g, rope, ROPES.widths["girlHair" + i], p.charX, VIEW.groundY, -1, p.unit, hairFill, 0.1);
+      }
+      drawTailRibbon(g, ROPES.girlScarf, ROPES.widths.girlScarf, p.charX, VIEW.groundY, -1, p.unit, scarfFill, 2.1);
+    }
+
+    // 2. Дальняя рука за корпусом
+    g.save();
+    bodyTransform(g, p);
+    const farArm = solveArm(-1.95, -79.15, p.armFar, 0.25 + 0.09 * p.walkAmt, 15.8, 14.3);
+    drawGirlArm(g, farArm, fill, true);
+    g.restore();
+
+    // 3. Ноги
+    const legFar = computeLegPose(p, GIRL_LEGS.far);
+    const legNear = computeLegPose(p, GIRL_LEGS.near);
+    drawLegLocal(g, legFar, fill, GIRL_LEGS.far, true);
+    drawLegLocal(g, legNear, fill, GIRL_LEGS.near, true);
+
+    // 4. Корпус, голова, ближняя рука
+    g.save();
+    bodyTransform(g, p);
+    g.fillStyle = fill;
+    drawGirlCoatPath(g);
+    g.fill();
+    if (!rimPass) drawGirlCoatDetails(g);
+
+    drawGirlNeck(g, fill);
+    drawGirlScarfWrap(g, scarfFill);
+    drawGirlHead(g, fill, hairFill, !rimPass);
+
+    const nearArm = solveArm(0.85, -79.4, p.armNear, 0.27 + 0.11 * p.walkAmt, 15.9, 14.4);
+    drawGirlArm(g, nearArm, fill, false);
+    g.restore();
+  }
+
+  /* Контекст девушки зеркален (scale(-ug, ug)), поэтому контровой свет
+     со стороны фонаря (справа в мире) смещаем по локальной оси -x */
+  function renderGirl(g, p) {
+    g.save();
+    g.translate(-0.48, -1.55);
+    const soft = g.createLinearGradient(0, -104, 0, 6);
+    soft.addColorStop(0, rgba(PAL.rimSoft, 0.32));
+    soft.addColorStop(0.55, rgba(PAL.rimSoft, 0.19));
+    soft.addColorStop(1, rgba(PAL.rimSoft, 0.055));
+    drawGirlRegular(g, Object.assign({}, p, { rimPass: true, rimFill: soft }));
+    g.restore();
+
+    g.save();
+    g.translate(-0.8, -0.95);
+    const rim = g.createLinearGradient(0, -104, 0, 5);
+    rim.addColorStop(0, rgba(PAL.rim, 0.95));
+    rim.addColorStop(0.42, rgba(PAL.rim, 0.84));
+    rim.addColorStop(0.8, rgba(PAL.rimSoft, 0.5));
+    rim.addColorStop(1, rgba(PAL.rimSoft, 0.2));
+    drawGirlRegular(g, Object.assign({}, p, { rimPass: true, rimFill: rim }));
+    g.restore();
+
+    drawGirlRegular(g, Object.assign({}, p, { rimPass: false }));
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     ОБЪЯТИЕ: единая цельная сцена (никаких двух наложенных спрайтов)
+     Порядок слоёв: дальние руки → ноги → сливающиеся пальто →
+     шеи и шарфы → головы → ближние руки → общий тёплый контур
+     ═══════════════════════════════════════════════════════════════ */
+  const IDLE_BREATH = { boy: 0.3, girl: 1.5 };
+
+  function armFromIdleToHug(idle, target, k) {
+    const ex = lerp(idle.ex, target.ex, k);
+    const ey = lerp(idle.ey, target.ey, k);
+    const wx = lerp(idle.wx, target.wx, k);
+    const wy = lerp(idle.wy, target.wy, k);
+    return { sx: idle.sx, sy: idle.sy, ex, ey, wx, wy, fa: Math.atan2(wx - ex, wy - ey) };
+  }
+
+  function hugArmAngles(role, t) {
+    if (role === "boy") {
+      return {
+        near: { a: 0.06 + Math.sin(t * 1.3 + 0.4) * 0.015, flex: 0.24 },
+        far: { a: -0.04 + Math.sin(t * 1.3 + 1.4) * 0.015, flex: 0.22 }
+      };
+    }
+    return {
+      near: { a: 0.05 + Math.sin(t * 1.25 + 1.0) * 0.014, flex: 0.27 },
+      far: { a: -0.03 + Math.sin(t * 1.25 + 2.0) * 0.014, flex: 0.25 }
+    };
+  }
+
+  function hugGeom(p, t) {
+    const uRel = VIEW.ug / VIEW.ub;
+    const breathB = Math.sin(t * 1.55 + IDLE_BREATH.boy);
+    const breathG = Math.sin(t * 1.55 + IDLE_BREATH.girl);
+    return {
+      uRel,
+      bHip: lerp(-11.8, -9.85, p),
+      gHip: lerp(11.8, 9.85, p),
+      leanB: lerp(0.012, 0.085, p) + 0.004 * Math.sin(t * 0.7) * p,
+      leanG: lerp(0.012, 0.105, p) + 0.003 * Math.sin(t * 0.7 + 0.6) * p,
+      bobB: breathB * lerp(0.30, 0.22, p),
+      bobG: breathG * lerp(0.30, 0.22, p),
+      breathB, breathG,
+      kArm: smoothstep(0.06, 0.86, p),
+      headShiftXB: -1.05 * p, headShiftYB: 0.5 * p, headTiltB: 0.22 * p,
+      headShiftXG: 0.1 * p, headShiftYG: 2.8 * p, headTiltG: 0.1 * p
+    };
+  }
+
+  function drawHugPose(g, p, rimPass, fill, t) {
+    const geom = hugGeom(p, t);
+    const uRel = geom.uRel;
+    const bodyFill = rimPass ? fill : PAL.silhouette;
+    const scarfFill = rimPass ? fill : PAL.scarf;
+    const hairFill = rimPass ? fill : PAL.hair;
+    const { bHip, gHip, leanB, leanG, bobB, bobG, kArm } = geom;
+
+    const arms = {
+      boy: hugArmAngles("boy", t),
+      girl: hugArmAngles("girl", t)
+    };
+
+    // ── 1. Дальние руки (за телами) ────────────────────────────
+    // Дальняя рука парня обнимает спину/плечи девушки
+    g.save();
+    g.translate(bHip, bobB);
+    g.translate(0, -51.2); g.rotate(leanB); g.translate(0, 51.2);
+    {
+      const idle = solveArm(-2.35, -79.0, arms.boy.far.a, arms.boy.far.flex, 16.8, 15.2);
+      const arm = armFromIdleToHug(idle, { ex: 8.4, ey: -70.2, wx: 19.6, wy: -59.4 }, kArm);
+      drawBoyArm(g, arm, bodyFill, true);
+    }
+    g.restore();
+    // Дальняя рука девушки — за талией парня
+    g.save();
+    g.scale(-uRel, uRel);
+    g.translate(-gHip / uRel, bobG / uRel);
+    g.translate(0, -51.2); g.rotate(leanG); g.translate(0, 51.2);
+    {
+      const idle = solveArm(-1.95, -79.15, arms.girl.far.a, arms.girl.far.flex, 15.8, 14.3);
+      const arm = armFromIdleToHug(idle, { ex: 9.4, ey: -68.6, wx: 20.6, wy: -63.4 }, kArm);
+      drawGirlArm(g, arm, bodyFill, true);
+    }
+    g.restore();
+
+    // ── 2. Ноги (шире к моменту объятия) ───────────────────────
+    g.save();
+    g.translate(bHip, 0);
+    {
+      const nearCfg = Object.assign({}, BOY_LEGS.near, {
+        hipX: lerp(BOY_LEGS.near.hipX, 2.0, p), idleX: lerp(BOY_LEGS.near.idleX, 4.8, p)
+      });
+      const farCfg = Object.assign({}, BOY_LEGS.far, {
+        hipX: lerp(BOY_LEGS.far.hipX, -2.1, p), idleX: lerp(BOY_LEGS.far.idleX, -5.0, p)
+      });
+      const legPose = { gait: 0, walkAmt: 0, stride: 0, bob: bobB, sway: 0 };
+      drawLegLocal(g, computeLegPose(legPose, farCfg), bodyFill, farCfg, false);
+      drawLegLocal(g, computeLegPose(legPose, nearCfg), bodyFill, nearCfg, false);
+    }
+    g.restore();
+    g.save();
+    g.scale(-uRel, uRel);
+    g.translate(-gHip / uRel, 0);
+    {
+      const nearCfg = Object.assign({}, GIRL_LEGS.near, {
+        hipX: lerp(GIRL_LEGS.near.hipX, 1.75, p), idleX: lerp(GIRL_LEGS.near.idleX, 4.1, p)
+      });
+      const farCfg = Object.assign({}, GIRL_LEGS.far, {
+        hipX: lerp(GIRL_LEGS.far.hipX, -1.85, p), idleX: lerp(GIRL_LEGS.far.idleX, -4.2, p)
+      });
+      const legPose = { gait: 0, walkAmt: 0, stride: 0, bob: bobG, sway: 0 };
+      drawLegLocal(g, computeLegPose(legPose, farCfg), bodyFill, farCfg, true);
+      drawLegLocal(g, computeLegPose(legPose, nearCfg), bodyFill, nearCfg, true);
+    }
+    g.restore();
+
+    // ── 3. Сливающиеся силуэты пальто ──────────────────────────
+    g.save();
+    g.translate(bHip, bobB);
+    g.translate(0, -51.2); g.rotate(leanB); g.translate(0, 51.2);
+    g.fillStyle = bodyFill;
+    drawBoyCoatPath(g);
+    g.fill();
+    if (!rimPass) drawBoyCoatDetails(g);
+    g.restore();
+
+    g.save();
+    g.scale(-uRel, uRel);
+    g.translate(-gHip / uRel, bobG / uRel);
+    g.translate(0, -51.2); g.rotate(leanG); g.translate(0, 51.2);
+    g.fillStyle = bodyFill;
+    drawGirlCoatPath(g);
+    g.fill();
+    if (!rimPass) drawGirlCoatDetails(g);
+    g.restore();
+
+    // ── 4. Шеи и обвивающие шею шарфы ───────────────────────────
+    g.save();
+    g.translate(bHip, bobB);
+    g.translate(0, -51.2); g.rotate(leanB); g.translate(0, 51.2);
+    drawBoyNeck(g, bodyFill);
+    drawBoyScarfWrap(g, scarfFill);
+    g.restore();
+
+    g.save();
+    g.scale(-uRel, uRel);
+    g.translate(-gHip / uRel, bobG / uRel);
+    g.translate(0, -51.2); g.rotate(leanG); g.translate(0, 51.2);
+    drawGirlNeck(g, bodyFill);
+    drawGirlScarfWrap(g, scarfFill);
+    g.restore();
+
+    // ── 0. Шарфы и волосы, летящие за спинами ──────────────────
+    if (ROPES) {
+      drawTailRibbon(g, ROPES.boyScarf, ROPES.widths.boyScarf, VIEW.cx, VIEW.groundY, 1, VIEW.ub, scarfFill, 2.8);
+      // Для девушки мир зеркален относительно её локальных осей:
+      // мировые точки ленты переводятся с facing = -1 от её мирового центра.
+      // Группа пары не зеркалится и масштабирована в единицах парня (ub),
+      // поэтому ленты девушки рисуются в тех же единицах от её мирового центра.
+      const gx = VIEW.cx + gHip * VIEW.ub;
+      drawTailRibbon(g, ROPES.girlHair[2], ROPES.widths.girlHair2, gx, VIEW.groundY, 1, VIEW.ub, hairFill, 0.1);
+      drawTailRibbon(g, ROPES.girlHair[0], ROPES.widths.girlHair0, gx, VIEW.groundY, 1, VIEW.ub, hairFill, 0.1);
+      drawTailRibbon(g, ROPES.girlHair[1], ROPES.widths.girlHair1, gx, VIEW.groundY, 1, VIEW.ub, hairFill, 0.1);
+      drawTailRibbon(g, ROPES.girlScarf, ROPES.widths.girlScarf, gx, VIEW.groundY, 1, VIEW.ub, scarfFill, 2.1);
+    }
+
+    // ── 5. Головы: девушка прижимается к груди/плечу, парень
+    //       наклоняет голову к ней и касается щекой её волос ────
+    g.save();
+    g.scale(-uRel, uRel);
+    g.translate(-gHip / uRel, bobG / uRel);
+    g.translate(0, -51.2); g.rotate(leanG); g.translate(0, 51.2);
+    g.save();
+    g.translate(geom.headShiftXG, geom.headShiftYG);
+    g.translate(0, -86.8); g.rotate(geom.headTiltG); g.translate(0, 86.8);
+    drawGirlHead(g, bodyFill, hairFill, !rimPass);
+    g.restore();
+    g.restore();
+
+    g.save();
+    g.translate(bHip, bobB);
+    g.translate(0, -51.2); g.rotate(leanB); g.translate(0, 51.2);
+    g.save();
+    g.translate(geom.headShiftXB, geom.headShiftYB);
+    g.translate(0, -86.8); g.rotate(geom.headTiltB); g.translate(0, 86.8);
+    drawBoyHead(g, bodyFill, hairFill, !rimPass);
+    g.restore();
+    g.restore();
+
+    // ── 6. Ближние руки: парень обнимает её за талию,
+    //       девушка — за спину/плечи; мягкая прядь и край шарфа ──
+    g.save();
+    g.translate(bHip, bobB);
+    g.translate(0, -51.2); g.rotate(leanB); g.translate(0, 51.2);
+    {
+      const idle = solveArm(1.15, -79.15, arms.boy.near.a, arms.boy.near.flex, 17.0, 15.4);
+      const arm = armFromIdleToHug(idle, { ex: 12.6, ey: -69.0, wx: 24.8, wy: -59.2 }, kArm);
+      drawBoyArm(g, arm, rimPass ? fill : PAL.sleeve, false);
+    }
+    g.restore();
+
+    g.save();
+    g.scale(-uRel, uRel);
+    g.translate(-gHip / uRel, bobG / uRel);
+    g.translate(0, -51.2); g.rotate(leanG); g.translate(0, 51.2);
+    {
+      const idle = solveArm(0.85, -79.4, arms.girl.near.a, arms.girl.near.flex, 15.9, 14.4);
+      const arm = armFromIdleToHug(idle, { ex: 12.6, ey: -72.2, wx: 25.1, wy: -81.4 }, kArm);
+      drawGirlArm(g, arm, rimPass ? fill : PAL.sleeve, false);
+    }
+    g.restore();
+
+    // Мягкая прядь девушки, скользящая по плечу парня
+    if (!rimPass) {
+      g.save();
+      g.globalAlpha = 0.96;
+      g.fillStyle = PAL.hair;
+      g.beginPath();
+      g.moveTo(2.9, -86.0);
+      g.bezierCurveTo(0.5, -84.6, -2.4, -83.0, -4.8, -80.3);
+      g.bezierCurveTo(-6.3, -78.8, -7.7, -76.7, -8.2, -74.7);
+      g.bezierCurveTo(-6.8, -76.4, -5.1, -77.8, -3.3, -78.9);
+      g.bezierCurveTo(-0.9, -80.6, 1.6, -82.2, 3.8, -84.2);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+  }
+
+  /* Лёгкое покачивание пары — общее для отрисовки, якорей ткани и дыхания */
+  function hugGlobal(t, p) {
+    return {
+      rock: Math.sin(t * 0.52 + 0.4) * 0.011 * p,
+      swayX: Math.sin(t * 0.61) * 0.8 * p,
+      swayY: Math.sin(t * 0.9 + 1.0) * 0.12 * p
+    };
+  }
+
+  function drawHugCouple(g, hp) {
+    const p = clamp(hp.p, 0, 1);
+    const t = hp.time;
+    const u = VIEW.ub;
+    const gl = hugGlobal(t, p);
+
+    // Три прохода: мягкое свечение → чёткий тёплый контур → тёмный силуэт
+    const runPass = (kind, dx, dy) => {
+      g.save();
+      g.translate(VIEW.cx, VIEW.groundY);
+      g.scale(u, u);
+      g.rotate(gl.rock);
+      g.translate(gl.swayX + dx, gl.swayY + dy);
+      let fill = null;
+      if (kind === "soft") {
+        fill = g.createLinearGradient(0, -108, 0, 6);
+        fill.addColorStop(0, rgba(PAL.rimSoft, 0.33));
+        fill.addColorStop(0.55, rgba(PAL.rimSoft, 0.21));
+        fill.addColorStop(1, rgba(PAL.rimSoft, 0.055));
+      } else if (kind === "crisp") {
+        fill = g.createLinearGradient(0, -108, 0, 6);
+        fill.addColorStop(0, rgba(PAL.rim, 0.97));
+        fill.addColorStop(0.42, rgba(PAL.rim, 0.9));
+        fill.addColorStop(0.8, rgba(PAL.rim, 0.58));
+        fill.addColorStop(1, rgba(PAL.rim, 0.24));
+      }
+      drawHugPose(g, p, kind !== "body", fill, t);
+      g.restore();
+    };
+    runPass("soft", 0.48, -1.55);
+    runPass("crisp", 0.3, -0.95);
+    runPass("body", 0, 0);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     СВЕТ ФОНАРЯ, ОТРАЖЕНИЯ, СЛЕДЫ, ПАР, ИСКРЫ, СВЕЧЕНИЕ ОБЪЯТИЯ
+     ═══════════════════════════════════════════════════════════════ */
+  function applyCamera(g) {
+    g.translate(VIEW.cx, VIEW.camFocusY);
+    g.scale(state.camScale, state.camScale);
+    g.translate(-VIEW.cx, -VIEW.camFocusY);
+  }
+  function drawLayerWithParallax(layer, factor) {
+    const s = 1 + (state.camScale - 1) * factor;
+    ctx.save();
+    ctx.translate(VIEW.cx, VIEW.camFocusY);
+    ctx.scale(s, s);
+    ctx.translate(-VIEW.cx, -VIEW.camFocusY);
+    ctx.drawImage(layer, -VIEW.ox, -VIEW.oy, VIEW.W + 2 * VIEW.ox, VIEW.H + 2 * VIEW.oy);
+    ctx.restore();
+  }
+
+  function drawBokeh(t) {
+    const { cx, camFocusY } = VIEW;
+    const s = 1 + (state.camScale - 1) * 0.29;
+    ctx.save();
+    ctx.translate(cx, camFocusY);
+    ctx.scale(s, s);
+    ctx.translate(-cx, -camFocusY);
+    ctx.globalCompositeOperation = "screen";
+    for (const b of BOKEH) {
+      const a = b.alpha * (0.8 + 0.2 * Math.sin(t * b.speed + b.phase));
+      const r = b.r * (1 + 0.055 * Math.sin(t * b.speed * 0.7 + b.phase * 1.6));
+      const x = b.x + Math.sin(t * 0.11 + b.phase) * b.driftX;
+      const y = b.y + Math.cos(t * 0.09 + b.phase * 0.8) * b.driftY;
+      ctx.globalAlpha = a;
+      ctx.drawImage(SPRITES.bokeh[b.kind], x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
+  }
+
+  function drawGroundWarmth(t) {
+    const { W, H, groundY, cx, ub } = VIEW;
+    const breathe = 1 + 0.05 * Math.sin(t * 0.92) + 0.025 * Math.sin(t * 1.7 + 0.5);
+    const warm = state.warmGlow;
+    const R = Math.min(W * 0.6, 166 * ub);
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.translate(cx + 4.2 * ub, groundY + (H - groundY) * 0.31);
+    ctx.scale(1, 0.34);
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    gr.addColorStop(0, `rgba(255,196,132,${(0.075 * breathe + 0.11 * warm).toFixed(4)})`);
+    gr.addColorStop(0.42, `rgba(255,162,92,${(0.04 * breathe + 0.055 * warm).toFixed(4)})`);
+    gr.addColorStop(1, "rgba(255,150,80,0)");
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const GLOW = { halo: null, haloWarm: null, haloMid: null, core: null, bloom: null, bloomFront: null };
+  function buildGlowSprites() {
+    const S = 320;
+    GLOW.halo = makeRadialSprite(S, [
+      [0, rgba(PAL.lampCore, 0.56)],
+      [0.055, rgba(PAL.lampCore, 0.47)],
+      [0.13, rgba(PAL.lampMid, 0.33)],
+      [0.25, rgba(PAL.lampMid, 0.19)],
+      [0.43, rgba(PAL.lampCone, 0.09)],
+      [0.68, rgba(PAL.lampCone, 0.034)],
+      [1, rgba(PAL.lampCone, 0)]
+    ]);
+    GLOW.haloWarm = makeRadialSprite(S, [
+      [0, rgba(PAL.gold, 0.24)],
+      [0.35, rgba(PAL.gold, 0.11)],
+      [0.7, rgba(PAL.bloom, 0.038)],
+      [1, rgba(PAL.bloom, 0)]
+    ]);
+    GLOW.haloMid = makeRadialSprite(S, [
+      [0, rgba(PAL.lampCore, 0.46)],
+      [0.32, rgba(PAL.lampMid, 0.24)],
+      [0.7, rgba(PAL.lampCone, 0.08)],
+      [1, rgba(PAL.lampCone, 0)]
+    ]);
+    GLOW.core = makeRadialSprite(S, [
+      [0, "rgba(255,253,244,0.98)"],
+      [0.24, rgba(PAL.lampCore, 0.88)],
+      [0.55, rgba(PAL.lampMid, 0.42)],
+      [0.82, rgba(PAL.lampCone, 0.13)],
+      [1, rgba(PAL.lampCone, 0)]
+    ]);
+    GLOW.bloom = makeRadialSprite(S, [
+      [0, rgba(PAL.gold, 0.34)],
+      [0.28, rgba(PAL.bloom, 0.24)],
+      [0.56, rgba(PAL.bloom, 0.105)],
+      [0.8, rgba(PAL.lampCone, 0.035)],
+      [1, rgba(PAL.lampCone, 0)]
+    ]);
+    GLOW.bloomFront = makeRadialSprite(S, [
+      [0, rgba(PAL.gold, 0.09)],
+      [0.5, rgba(PAL.bloom, 0.042)],
+      [1, rgba(PAL.bloom, 0)]
+    ]);
+  }
+
+  /* Ореол фонаря: заранее отрисованные радиальные спрайты (без тяжёлых градиентов в кадре) */
+  function lampHalo(ctx2, t, warm) {
+    const { lampX, lampY, ub, W } = VIEW;
+    const breathe = 1 + 0.035 * Math.sin(t * 0.92) + 0.018 * Math.sin(t * 1.73 + 0.7);
+    const k = (1 + 0.22 * warm) * breathe;
+    const R = Math.max(W * 1.12, 250 * ub);
+    ctx2.globalAlpha = clamp(k, 0, 1);
+    ctx2.drawImage(GLOW.halo, lampX - R, lampY - R, R * 2, R * 2);
+    if (warm > 0.002) {
+      ctx2.globalAlpha = clamp(0.45 * warm * breathe, 0, 1);
+      ctx2.drawImage(GLOW.haloWarm, lampX - R, lampY - R, R * 2, R * 2);
+    }
+    const R2 = 82 * ub;
+    ctx2.globalAlpha = clamp((1 + 0.07 * Math.sin(t * 0.8 + 0.5)) * (1 + 0.1 * warm), 0, 1);
+    ctx2.drawImage(GLOW.haloMid, lampX - R2, lampY - R2, R2 * 2, R2 * 2);
+    ctx2.globalAlpha = 1;
+  }
+
+  function drawLampBack(t) {
+    const { lampX, lampY, groundY, ub, W, H } = VIEW;
+    const warm = state.warmGlow;
+    const breathe = 1 + 0.05 * Math.sin(t * 0.88) + 0.025 * Math.sin(t * 1.63 + 0.6);
+    const k = (1 + 0.18 * warm) * breathe;
+    const topY = lampY + 5 * ub;
+    const botY = groundY + (H - groundY) * 0.12;
+    const halfTop = 2.2 * ub;
+    const halfBot = Math.min(W * 0.28, Math.max(38 * ub, 230));
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+
+    // Широкий полупрозрачный конус света
+    const cone = ctx.createLinearGradient(0, topY, 0, botY);
+    cone.addColorStop(0, rgba(PAL.lampMid, Math.min(1, 0.23 * k)));
+    cone.addColorStop(0.28, rgba(PAL.lampCone, Math.min(1, 0.115 * k)));
+    cone.addColorStop(0.68, rgba(PAL.lampCone, Math.min(1, 0.052 * k)));
+    cone.addColorStop(1, rgba(PAL.lampCone, 0));
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(lampX - halfTop * 0.65, topY);
+    ctx.quadraticCurveTo(lampX - halfBot * 0.46, lerp(topY, botY, 0.56), lampX - halfBot, botY);
+    ctx.lineTo(lampX + halfBot, botY);
+    ctx.quadraticCurveTo(lampX + halfBot * 0.46, lerp(topY, botY, 0.56), lampX + halfTop * 0.65, topY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Внутренний, чуть более тёплый конус
+    const inner = ctx.createLinearGradient(0, topY, 0, botY);
+    inner.addColorStop(0, rgba(PAL.lampCore, Math.min(1, 0.14 * k)));
+    inner.addColorStop(0.4, rgba(PAL.lampMid, Math.min(1, 0.06 * k)));
+    inner.addColorStop(1, rgba(PAL.lampCone, 0));
+    ctx.fillStyle = inner;
+    ctx.beginPath();
+    ctx.moveTo(lampX - halfTop * 0.45, topY);
+    ctx.quadraticCurveTo(lampX - halfBot * 0.24, lerp(topY, botY, 0.6), lampX - halfBot * 0.54, botY);
+    ctx.lineTo(lampX + halfBot * 0.54, botY);
+    ctx.quadraticCurveTo(lampX + halfBot * 0.24, lerp(topY, botY, 0.6), lampX + halfTop * 0.45, topY);
+    ctx.closePath();
+    ctx.fill();
+
+    lampHalo(ctx, t, warm);
+    ctx.restore();
+  }
+
+  function drawLampStructure(t) {
+    const { cx, lampX, lampY, groundY, ub } = VIEW;
+    const lx = lampX;
+    const X = (u) => cx + u * ub;
+    const Y = (v) => lampY + v * ub;
+    const dark = "#080c17";
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // ── Столб ───────────────────────────────────────────────
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.55 * ub;
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(164));
+    ctx.lineTo(X(0), Y(-9));
+    ctx.stroke();
+
+    // тёплый блик на правой стороне столба
+    const shaftHi = ctx.createLinearGradient(0, Y(-12), 0, Y(160));
+    shaftHi.addColorStop(0, rgba(PAL.rim, 0.42));
+    shaftHi.addColorStop(0.45, rgba(PAL.rim, 0.20));
+    shaftHi.addColorStop(1, rgba(PAL.rim, 0.05));
+    ctx.strokeStyle = shaftHi;
+    ctx.lineWidth = 0.48 * ub;
+    ctx.beginPath();
+    ctx.moveTo(X(0.82), Y(156));
+    ctx.lineTo(X(0.72), Y(-4));
+    ctx.stroke();
+
+    // ── Винтажный изогнутый крюк ────────────────────────────
+    const crookPath = new Path2D();
+    crookPath.moveTo(X(0), Y(-10));
+    crookPath.bezierCurveTo(X(0.2), Y(-31), X(4.2), Y(-42.6), X(8.1), Y(-39.4));
+    crookPath.bezierCurveTo(X(11.7), Y(-36.6), X(11.6), Y(-27.4), X(9.4), Y(-18.4));
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.32 * ub;
+    ctx.stroke(crookPath);
+    const crookHi = ctx.createLinearGradient(X(0), 0, X(11.8), 0);
+    crookHi.addColorStop(0, rgba(PAL.rim, 0.06));
+    crookHi.addColorStop(0.55, rgba(PAL.rim, 0.28));
+    crookHi.addColorStop(1, rgba(PAL.lampCore, 0.55));
+    ctx.strokeStyle = crookHi;
+    ctx.lineWidth = 0.52 * ub;
+    ctx.save();
+    ctx.translate(0.18 * ub, -0.55 * ub);
+    ctx.stroke(crookPath);
+    ctx.restore();
+
+    // декоративный завиток под крюком
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 1.3 * ub;
+    ctx.beginPath();
+    ctx.moveTo(X(0.5), Y(-21.5));
+    ctx.bezierCurveTo(X(2.3), Y(-27.2), X(5.8), Y(-25.0), X(5.0), Y(-21.9));
+    ctx.bezierCurveTo(X(4.4), Y(-19.8), X(1.8), Y(-20.5), X(2.3), Y(-22.9));
+    ctx.stroke();
+    ctx.strokeStyle = rgba(PAL.rim, 0.18);
+    ctx.lineWidth = 0.4 * ub;
+    ctx.beginPath();
+    ctx.moveTo(X(2.0), Y(-24.6));
+    ctx.quadraticCurveTo(X(4.0), Y(-24.7), X(4.5), Y(-22.8));
+    ctx.stroke();
+
+    // ── Основание столба ────────────────────────────────────
+    const baseGrad = ctx.createLinearGradient(X(-4.6), 0, X(4.6), 0);
+    baseGrad.addColorStop(0, "#070b15");
+    baseGrad.addColorStop(0.62, dark);
+    baseGrad.addColorStop(1, "#171b28");
+    ctx.fillStyle = baseGrad;
+    ctx.beginPath();
+    ctx.moveTo(X(-4.9), Y(188.06));
+    ctx.lineTo(X(-3.9), Y(180.2));
+    ctx.bezierCurveTo(X(-3.65), Y(175), X(-3.15), Y(171.5), X(-3.05), Y(168.2));
+    ctx.lineTo(X(3.05), Y(168.2));
+    ctx.bezierCurveTo(X(3.15), Y(171.5), X(3.65), Y(175), X(3.9), Y(180.2));
+    ctx.lineTo(X(4.9), Y(188.06));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = rgba(PAL.rim, 0.26);
+    ctx.lineWidth = 0.44 * ub;
+    ctx.beginPath();
+    ctx.moveTo(X(4.3), Y(187.2));
+    ctx.lineTo(X(3.5), Y(180.0));
+    ctx.quadraticCurveTo(X(3.1), Y(173.0), X(2.85), Y(169.4));
+    ctx.stroke();
+
+    // кольца-обручи на столбе
+    const rings = [[164.6, 3.15, 1.05], [155.5, 2.85, 0.9], [56, 2.65, 0.8], [-8.0, 2.5, 0.8]];
+    for (const [yu, hw, hh] of rings) {
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.ellipse(X(0), Y(yu), hw * ub, hh * ub, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = rgba(PAL.rim, 0.24);
+      ctx.lineWidth = 0.34 * ub;
+      ctx.beginPath();
+      ctx.ellipse(X(0), Y(yu), hw * ub, hh * ub, 0, -0.45, 0.55);
+      ctx.stroke();
+    }
+
+    // снежная подушка у подножия
+    ctx.fillStyle = "rgba(22,32,54,0.95)";
+    ctx.beginPath();
+    ctx.ellipse(X(0), groundY + 3.4 * ub, 8.2 * ub, 2.2 * ub, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = "rgba(166,190,230,0.16)";
+    ctx.beginPath();
+    ctx.ellipse(X(0.4), groundY + 2.2 * ub, 5.8 * ub, 0.65 * ub, -0.04, Math.PI, TAU);
+    ctx.fill();
+
+    // ── Фонарь ──────────────────────────────────────────────
+    // кольцо подвеса
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 0.62 * ub;
+    ctx.beginPath();
+    ctx.arc(lx, Y(-15.8), 1.7 * ub, 0, TAU);
+    ctx.stroke();
+    // верхний шарик-навершие
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.ellipse(lx, Y(-17.1), 1.45 * ub, 1.3 * ub, 0, 0, TAU);
+    ctx.fill();
+
+    // стеклянная чаша (тёплый градиент)
+    const glassGrad = ctx.createRadialGradient(lx - 0.5 * ub, Y(0.6), 0.3 * ub, lx, Y(0.2), 9.2 * ub);
+    glassGrad.addColorStop(0, "#fffaea");
+    glassGrad.addColorStop(0.26, "#fff1c8");
+    glassGrad.addColorStop(0.55, "#ffd086");
+    glassGrad.addColorStop(0.82, "#f39b50");
+    glassGrad.addColorStop(1, "#d97a43");
+    ctx.fillStyle = glassGrad;
+    const glass = new Path2D();
+    glass.moveTo(lx - 3.75 * ub, Y(-6.7));
+    glass.bezierCurveTo(lx - 4.45 * ub, Y(-3.2), lx - 5.15 * ub, Y(2.6), lx - 3.55 * ub, Y(7.0));
+    glass.lineTo(lx + 3.55 * ub, Y(7.0));
+    glass.bezierCurveTo(lx + 5.15 * ub, Y(2.6), lx + 4.45 * ub, Y(-3.2), lx + 3.75 * ub, Y(-6.7));
+    glass.closePath();
+    ctx.fill(glass);
+
+    // тёплое световое пятно внутри стекла
+    const spot = ctx.createRadialGradient(lx - 0.6 * ub, Y(-0.2), 0, lx - 0.6 * ub, Y(-0.2), 4.2 * ub);
+    spot.addColorStop(0, "rgba(255,252,238,0.9)");
+    spot.addColorStop(0.45, "rgba(255,240,196,0.45)");
+    spot.addColorStop(1, "rgba(255,220,150,0)");
+    ctx.fillStyle = spot;
+    ctx.beginPath();
+    ctx.ellipse(lx - 0.6 * ub, Y(-0.2), 4.6 * ub, 5.4 * ub, 0, 0, TAU);
+    ctx.fill();
+
+    // рамка стекла
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 0.68 * ub;
+    ctx.stroke(glass);
+    ctx.strokeStyle = "rgba(64,34,18,0.42)";
+    ctx.lineWidth = 0.34 * ub;
+    ctx.beginPath();
+    ctx.moveTo(lx, Y(-6.4));
+    ctx.lineTo(lx, Y(6.8));
+    ctx.stroke();
+
+    // крышка фонаря
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.moveTo(lx - 1.45 * ub, Y(-15.0));
+    ctx.lineTo(lx + 1.45 * ub, Y(-15.0));
+    ctx.lineTo(lx + 2.35 * ub, Y(-12.5));
+    ctx.lineTo(lx + 6.05 * ub, Y(-7.45));
+    ctx.quadraticCurveTo(lx + 6.35 * ub, Y(-6.65), lx + 5.3 * ub, Y(-6.65));
+    ctx.lineTo(lx - 5.3 * ub, Y(-6.65));
+    ctx.quadraticCurveTo(lx - 6.35 * ub, Y(-6.65), lx - 6.05 * ub, Y(-7.45));
+    ctx.lineTo(lx - 2.35 * ub, Y(-12.5));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = rgba(PAL.rim, 0.4);
+    ctx.lineWidth = 0.42 * ub;
+    ctx.beginPath();
+    ctx.moveTo(lx + 2.1 * ub, Y(-12.4));
+    ctx.lineTo(lx + 5.55 * ub, Y(-7.75));
+    ctx.stroke();
+
+    // нижняя тарелка и подвеска
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.moveTo(lx - 5.55 * ub, Y(7.0));
+    ctx.lineTo(lx + 5.55 * ub, Y(7.0));
+    ctx.lineTo(lx + 4.65 * ub, Y(9.2));
+    ctx.quadraticCurveTo(lx + 4.2 * ub, Y(10.0), lx + 3.35 * ub, Y(10.0));
+    ctx.lineTo(lx - 3.35 * ub, Y(10.0));
+    ctx.quadraticCurveTo(lx - 4.2 * ub, Y(10.0), lx - 4.65 * ub, Y(9.2));
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(lx - 1.05 * ub, Y(10.0));
+    ctx.quadraticCurveTo(lx - 0.8 * ub, Y(12.4), lx, Y(14.4));
+    ctx.quadraticCurveTo(lx + 0.8 * ub, Y(12.4), lx + 1.05 * ub, Y(10.0));
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(lx, Y(14.9), 0.72 * ub, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = rgba(PAL.rim, 0.42);
+    ctx.lineWidth = 0.4 * ub;
+    ctx.beginPath();
+    ctx.moveTo(lx + 4.9 * ub, Y(7.3));
+    ctx.lineTo(lx + 4.25 * ub, Y(9.05));
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawLampCore(t) {
+    const { lampX, lampY, ub } = VIEW;
+    const breathe = 1 + 0.04 * Math.sin(t * 0.95) + 0.02 * Math.sin(t * 1.71 + 0.4);
+    const k = (1 + 0.18 * state.warmGlow) * breathe;
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+
+    // мягкие лучи-звёздочка
+    ctx.save();
+    ctx.translate(lampX, lampY);
+    ctx.scale(1, 0.055);
+    const fh = ctx.createRadialGradient(0, 0, 0, 0, 0, 92 * ub);
+    fh.addColorStop(0, rgba("#fff4d1", Math.min(1, 0.46 * k)));
+    fh.addColorStop(0.3, rgba(PAL.lampMid, Math.min(1, 0.17 * k)));
+    fh.addColorStop(1, rgba(PAL.lampMid, 0));
+    ctx.fillStyle = fh;
+    ctx.beginPath();
+    ctx.arc(0, 0, 92 * ub, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(lampX, lampY);
+    ctx.scale(0.07, 1);
+    const fv = ctx.createRadialGradient(0, 0, 0, 0, 0, 44 * ub);
+    fv.addColorStop(0, rgba("#fff4d1", Math.min(1, 0.32 * k)));
+    fv.addColorStop(0.4, rgba(PAL.lampMid, Math.min(1, 0.12 * k)));
+    fv.addColorStop(1, rgba(PAL.lampMid, 0));
+    ctx.fillStyle = fv;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44 * ub, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // яркое ядро
+    const R = 27 * ub;
+    ctx.globalAlpha = clamp(k, 0, 1);
+    ctx.drawImage(GLOW.core, lampX - R, lampY - R, R * 2, R * 2);
+    const R0 = 8.5 * ub;
+    ctx.globalAlpha = clamp(0.9 * k, 0, 1);
+    const hot = ctx.createRadialGradient(lampX, lampY, 0, lampX, lampY, R0);
+    hot.addColorStop(0, "rgba(255,253,242,0.95)");
+    hot.addColorStop(0.55, "rgba(255,244,209,0.55)");
+    hot.addColorStop(1, "rgba(255,236,190,0)");
+    ctx.fillStyle = hot;
+    ctx.beginPath();
+    ctx.arc(lampX, lampY, R0, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawHugBloomBehind() {
+    const k = state.bloom;
+    if (k <= 0.002) return;
+    const { cx, groundY, boyH, W, H } = VIEW;
+    const t = state.time;
+    const pulse = (0.94 + 0.06 * Math.sin(t * 0.82 + 0.4)) * k;
+    const px = cx;
+    const py = groundY - boyH * 0.56;
+    const R = Math.max(boyH * 1.85, W * 0.66);
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = clamp(pulse, 0, 1);
+    ctx.drawImage(GLOW.bloom, px - R, py - R, R * 2, R * 2);
+    // тёплое пятно на снегу вокруг пары
+    const Rg = boyH * 1.5;
+    const gy2 = groundY + (H - groundY) * 0.12;
+    ctx.globalAlpha = clamp(pulse, 0, 1);
+    ctx.save();
+    ctx.translate(cx, gy2);
+    ctx.scale(1, 0.31);
+    ctx.drawImage(GLOW.bloom, -Rg, -Rg, Rg * 2, Rg * 2);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawHugBloomFront() {
+    const k = state.bloom;
+    if (k <= 0.002) return;
+    const { cx, groundY, boyH, W } = VIEW;
+    const pulse = (0.92 + 0.08 * Math.sin(state.time * 0.7 + 1.1)) * k;
+    const py = groundY - boyH * 0.5;
+    const R = Math.max(boyH * 1.35, W * 0.45);
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = clamp(pulse, 0, 1);
+    ctx.drawImage(GLOW.bloomFront, cx - R, py - R, R * 2, R * 2);
+    ctx.restore();
+  }
+
+  function drawFootprints() {
+    const ub = VIEW.ub;
+    for (const fp of state.footprints) {
+      const lifeK = clamp(1 - fp.age / fp.life, 0, 1);
+      const a = fp.alpha * Math.min(1, lifeK * 2.4) * smoothstep(0, 0.12, fp.age + 0.05);
+      if (a <= 0.001) continue;
+      ctx.save();
+      ctx.translate(fp.x, fp.y);
+      ctx.rotate(fp.rot);
+      ctx.fillStyle = `rgba(6,10,20,${(0.5 * a).toFixed(4)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 1.55 * ub, 0.58 * ub, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = `rgba(188,210,244,${(0.11 * a).toFixed(4)})`;
+      ctx.beginPath();
+      ctx.ellipse(-0.12 * ub, -0.36 * ub, 1.22 * ub, 0.27 * ub, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function spawnFootprint(who, stepIndex) {
+    const { ub, groundY } = VIEW;
+    const disp = state.progress;
+    const side = stepIndex % 2 === 0 ? 1 : -1;
+    const unit = who === "boy" ? ub : VIEW.ug;
+    const x = who === "boy"
+      ? lerp(VIEW.boyStartX, VIEW.boyMeetX, disp) - (2.5 + side * 1.0) * unit
+      : lerp(VIEW.girlStartX, VIEW.girlMeetX, disp) + (2.5 - side * 1.0) * unit;
+    const y = groundY + (3.1 + (side > 0 ? 1.5 : 0)) * ub;
+    state.footprints.push({
+      x, y, rot: side * 0.05, age: 0, life: 34 + Math.random() * 8, alpha: 0.9
+    });
+    if (state.footprints.length > 26) state.footprints.shift();
+  }
+
+  function drawBreathClouds() {
+    if (!state.breaths.length) return;
+    const t = state.time;
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (const br of state.breaths) {
+      const k = clamp(br.age / br.life, 0, 1);
+      if (k >= 1) continue;
+      const env = Math.pow(Math.sin(Math.PI * Math.pow(k, 0.72)), 1.15);
+      const grow = 0.75 + 1.9 * easeOutCubic(k);
+      const x = br.x + br.vx * br.age + Math.sin(br.seed + br.age * 1.9) * br.sway * k;
+      const y = br.y + br.vy * br.age - 2.5 * k * k;
+      const s = br.size * grow;
+      const a = br.alpha * env;
+      ctx.globalAlpha = clamp(a, 0, 1);
+      ctx.drawImage(SPRITES.puff, x - s * 1.65, y - s * 1.45, s * 3.3, s * 2.9);
+      ctx.globalAlpha = clamp(a * 0.72, 0, 1);
+      ctx.drawImage(SPRITES.puff, x - s * 0.9 + Math.cos(br.seed) * s * 0.85, y - s * 0.9 + Math.sin(br.seed) * s * 0.4, s * 1.9, s * 1.7);
+      ctx.globalAlpha = clamp(a * 0.6, 0, 1);
+      ctx.drawImage(SPRITES.puff, x - s * 0.7 + Math.cos(br.seed + 2.1) * s * 0.75, y - s * 1.1 + Math.sin(br.seed + 2.1) * s * 0.55, s * 1.7, s * 1.6);
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function makeSpark(sp, initial) {
+    const r = Math.random;
+    const { cx, groundY, boyH } = VIEW;
+    const hs = clamp(boyH / 236, 0.55, 1.6);
+    sp.x0 = cx + (r() - 0.5) * boyH * 1.26;
+    sp.y0 = groundY - boyH * (0.06 + r() * 0.86);
+    sp.rise = boyH * (0.065 + r() * 0.125);
+    sp.driftAmp = boyH * (0.018 + r() * 0.05);
+    sp.driftFreq = 0.55 + r() * 0.9;
+    sp.phase = r() * TAU;
+    sp.life = 3.4 + r() * 3.4;
+    sp.age = initial ? -r() * 4.4 : -r() * 0.9;
+    sp.size = (0.95 + r() * 1.75) * hs;
+    sp.twinkle = 2.2 + r() * 3.1;
+    sp.behind = r() < 0.45;
+    return sp;
+  }
+  function initSparks(initial) {
+    state.sparks = [];
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      state.sparks.push(makeSpark({}, initial));
+    }
+  }
+  function updateSparks(dt) {
+    if (state.phase !== "HUG" || !state.sparks.length) return;
+    for (const sp of state.sparks) {
+      sp.age += dt * 0.86;
+      if (sp.age > sp.life) {
+        makeSpark(sp, false);
+        sp.age = -Math.random() * 1.4;
+      }
+    }
+  }
+  function drawSparks(front) {
+    if (state.phase !== "HUG" || !state.sparks.length) return;
+    const t = state.time;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const sp of state.sparks) {
+      if (sp.behind === front) continue;
+      if (sp.age < 0 || sp.age > sp.life) continue;
+      const k = sp.age / sp.life;
+      const env = Math.pow(Math.sin(Math.PI * Math.pow(k, 0.85)), 1.15);
+      if (env <= 0.01) continue;
+      const x = sp.x0 + Math.sin(sp.age * sp.driftFreq + sp.phase) * sp.driftAmp;
+      const y = sp.y0 - sp.rise * sp.age * (0.72 + 0.28 * k);
+      const tw = 0.55 + 0.45 * Math.sin(t * sp.twinkle + sp.phase * 2.0);
+      const a = clamp(env * (0.55 + 0.45 * tw), 0, 1);
+      const s = sp.size * (0.65 + 0.45 * tw);
+      ctx.globalAlpha = clamp(a * 0.72, 0, 1);
+      ctx.drawImage(SPRITES.sparkGlow, x - s * 5.2, y - s * 5.2, s * 10.4, s * 10.4);
+      ctx.globalAlpha = clamp(a, 0, 1);
+      ctx.fillStyle = "#fff2cf";
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.72, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     СЦЕНА: состояние, позы, ткань, дыхание, отрисовка, ввод, звук
+     ═══════════════════════════════════════════════════════════════ */
+  const NOTE_AT = [0.04, 0.2, 0.38, 0.56, 0.72];
+
+  const state = {
+    phase: "INTRO",           // INTRO → APPROACH → AUTO_FINISH → GAZE → HUG
+    time: 0,
+    phaseTime: 0,
+    progress: 0,              // путь пары по сцене (0…1)
+    autoStart: 0.84,
+    walkAmt: 0,
+    holding: false,
+    everHeld: false,
+    idleTime: 0,
+    hintShown: false,
+    hugP: 0,
+    hugT: 0,
+    camScale: 1,
+    warmGlow: 0,
+    bloom: 0,
+    timeScale: 1,
+    footprints: [],
+    breaths: [],
+    sparks: [],
+    breathTimer: { boy: 1.0, girl: 1.9 },
+    lastStep: 0,
+    noteIdx: 0,
+    titleShown: false,
+    replayShown: false,
+    fp: null
+  };
+
+  /* ── Точки крепления ткани и «рта» в локальных координатах фигур ── */
+  const ANCHOR = {
+    boyScarf: { x: -4.5, y: -82.4 },
+    girlScarf: { x: -4.8, y: -82.5 },
+    girlHair: [{ x: -4.15, y: -96.2 }, { x: -4.6, y: -92.0 }, { x: -4.95, y: -88.0 }],
+    boyMouth: { x: 6.5, y: -92.2 },
+    girlMouth: { x: 6.3, y: -92.4 }
+  };
+
+  /* Поворот точки вокруг (0, pivotY) — как в bodyTransform / drawHugPose */
+  function bodyPoint(px, py, lean, pivotY) {
+    const c = Math.cos(lean), s = Math.sin(lean);
+    const dy = py - pivotY;
+    return { x: px * c - dy * s, y: pivotY + px * s + dy * c };
+  }
+
+  function idleArmAngles(t) {
+    return { boy: hugArmAngles("boy", t), girl: hugArmAngles("girl", t) };
+  }
+
+  /* Параметры обычной (не обнимающейся) фигуры: ходьба, покой, дыхание */
+  function computeRegularPose(who, t) {
+    const isBoy = who === "boy";
+    const unit = isBoy ? VIEW.ub : VIEW.ug;
+    const charX = lerp(isBoy ? VIEW.boyStartX : VIEW.girlStartX, isBoy ? VIEW.boyMeetX : VIEW.girlMeetX, state.progress);
+    const gait = state.progress * VIEW.cycles * TAU;
+    const wa = state.walkAmt;
+    const ang = idleArmAngles(t)[who];
+    const cosG = Math.cos(gait);
+    const breath = Math.sin(t * 1.55 + (isBoy ? IDLE_BREATH.boy : IDLE_BREATH.girl));
+    const bob = breath * 0.30 * (1 - 0.7 * wa) + (Math.abs(cosG) - 0.5) * 1.5 * wa;
+    const sway = Math.sin(gait) * 0.4 * wa + Math.sin(t * 0.7 + (isBoy ? 0 : 0.6)) * 0.12 * (1 - wa);
+    const lean = 0.012 + 0.036 * wa + 0.004 * Math.sin(gait * 2) * wa;
+    const swing = cosG * 0.42 * wa;
+    const armNear = ang.near.a - swing * (isBoy ? 1 : 0.85);
+    const armFar = ang.far.a + swing * (isBoy ? 1 : 0.85);
+    return {
+      charX, unit, walkAmt: wa, gait, bob, sway, lean,
+      stride: isBoy ? VIEW.boyStride : VIEW.girlStride,
+      armNear, armFar, rimDirX: 1
+    };
+  }
+
+  function computeFramePose() {
+    const t = state.time;
+    if (state.phase === "GAZE" || state.phase === "HUG") {
+      const p = state.phase === "HUG" ? state.hugP : 0;
+      return { mode: "hug", p, geom: hugGeom(p, t), boy: null, girl: null };
+    }
+    return { mode: "regular", p: 0, geom: null, boy: computeRegularPose("boy", t), girl: computeRegularPose("girl", t) };
+  }
+
+  /* Мировые координаты точки фигуры (с учётом наклона, дыхания, покачивания пары) */
+  function figureWorld(who, fp, lx, ly, withHead) {
+    const isBoy = who === "boy";
+    if (fp.mode === "hug") {
+      const g = fp.geom;
+      let qx = lx, qy = ly;
+      if (withHead) {
+        const h = bodyPoint(qx, qy, isBoy ? g.headTiltB : g.headTiltG, -86.8);
+        qx = h.x + (isBoy ? g.headShiftXB : g.headShiftXG);
+        qy = h.y + (isBoy ? g.headShiftYB : g.headShiftYG);
+      }
+      const b = bodyPoint(qx, qy, isBoy ? g.leanB : g.leanG, -51.2);
+      let wx, wy;
+      if (isBoy) {
+        wx = VIEW.cx + VIEW.ub * (g.bHip + b.x);
+        wy = VIEW.groundY + VIEW.ub * (b.y + g.bobB);
+      } else {
+        wx = VIEW.cx + VIEW.ub * g.gHip - VIEW.ug * b.x;
+        wy = VIEW.groundY + VIEW.ug * (b.y + g.bobG);
+      }
+      // общее покачивание пары (как в drawHugCouple)
+      const gl = hugGlobal(state.time, fp.p);
+      const dx = wx - VIEW.cx, dy = wy - VIEW.groundY;
+      const c = Math.cos(gl.rock), s = Math.sin(gl.rock);
+      return {
+        x: VIEW.cx + dx * c - dy * s + gl.swayX * VIEW.ub,
+        y: VIEW.groundY + dx * s + dy * c + gl.swayY * VIEW.ub
+      };
+    }
+    const pose = isBoy ? fp.boy : fp.girl;
+    const b = bodyPoint(lx, ly, pose.lean, -49);
+    if (isBoy) {
+      return { x: pose.charX + VIEW.ub * (b.x + pose.sway), y: VIEW.groundY + VIEW.ub * (b.y + pose.bob) };
+    }
+    return { x: pose.charX - VIEW.ug * (b.x + pose.sway), y: VIEW.groundY + VIEW.ug * (b.y + pose.bob) };
+  }
+
+  function computeAnchors(fp) {
+    return {
+      boyScarf: figureWorld("boy", fp, ANCHOR.boyScarf.x, ANCHOR.boyScarf.y, false),
+      girlScarf: figureWorld("girl", fp, ANCHOR.girlScarf.x, ANCHOR.girlScarf.y, false),
+      girlHair: ANCHOR.girlHair.map((h) => figureWorld("girl", fp, h.x, h.y, true))
+    };
+  }
+
+  /* ── Дыхание паром ──────────────────────────────────────────── */
+  function updateBreaths(dt, fp) {
+    for (let i = state.breaths.length - 1; i >= 0; i--) {
+      const br = state.breaths[i];
+      br.age += dt;
+      if (br.age >= br.life) state.breaths.splice(i, 1);
+    }
+    const calm = state.phase === "HUG";
+    for (const who of ["boy", "girl"]) {
+      state.breathTimer[who] -= dt;
+      if (state.breathTimer[who] <= 0) {
+        const isBoy = who === "boy";
+        const a = isBoy ? ANCHOR.boyMouth : ANCHOR.girlMouth;
+        const m = figureWorld(who, fp, a.x, a.y, true);
+        const dir = isBoy ? 1 : -1;
+        const unit = isBoy ? VIEW.ub : VIEW.ug;
+        const calmK = calm ? 0.5 : 1;
+        state.breaths.push({
+          x: m.x + dir * 0.6 * unit,
+          y: m.y + 0.4 * unit,
+          vx: dir * (5.4 + Math.random() * 1.6) * unit * calmK,
+          vy: -(1.5 + Math.random() * 0.8) * unit * calmK,
+          age: 0,
+          life: 1.7 + Math.random() * 0.5,
+          size: (2.5 + Math.random() * 0.5) * unit * (calm ? 0.84 : 1),
+          alpha: calm ? 0.4 : 0.56,
+          sway: (0.7 + Math.random() * 0.6) * unit,
+          seed: Math.random() * TAU
+        });
+        state.breathTimer[who] = calm ? 3.3 + Math.random() * 1.0 : 2.4 + Math.random() * 0.8;
+      }
+    }
+  }
+
+  /* ── Логика состояний ───────────────────────────────────────── */
+  function update(dt) {
+    state.time += dt;
+    state.phaseTime += dt;
+
+    if (CONFIG.autoPlay && (state.phase === "INTRO" || state.phase === "APPROACH") && !state.holding) {
+      state.holding = true;
+      state.everHeld = true;
+      if (state.phase === "INTRO") { state.phase = "APPROACH"; state.phaseTime = 0; }
+      state.hintShown = false;
+      setHint(false);
+    }
+
+    const ph = state.phase;
+    if (ph === "INTRO" || ph === "APPROACH") {
+      if (state.holding) {
+        state.progress = Math.min(TIM.autoFinishAt, state.progress + dt / TIM.walkDuration);
+        while (state.noteIdx < NOTE_AT.length && state.progress >= NOTE_AT[state.noteIdx]) {
+          Sound.approachNote(state.noteIdx);
+          state.noteIdx++;
+        }
+        if (state.progress >= TIM.autoFinishAt - 1e-7) {
+          state.phase = "AUTO_FINISH";
+          state.phaseTime = 0;
+          state.autoStart = state.progress;
+          state.holding = false;
+          state.everHeld = true;
+        }
+      } else {
+        state.idleTime += dt;
+        const need = state.everHeld ? TIM.hintAfterRelease : TIM.hintDelay;
+        if (!state.hintShown && state.idleTime >= need) {
+          state.hintShown = true;
+          setHint(true);
+        }
+      }
+    }
+
+    if (state.phase === "AUTO_FINISH") {
+      const k = clamp(state.phaseTime / TIM.autoFinishDuration, 0, 1);
+      state.progress = lerp(state.autoStart, 1, easeOutCubic(k));
+      if (k >= 1) {
+        state.progress = 1;
+        state.walkAmt = 0;
+        state.phase = "GAZE";
+        state.phaseTime = 0;
+      }
+    } else if (state.phase === "GAZE") {
+      if (state.phaseTime >= TIM.gazePause) {
+        state.phase = "HUG";
+        state.phaseTime = 0;
+        state.hugT = 0;
+        state.hugP = 0;
+        initSparks(true);
+        Sound.hugChord();
+      }
+    } else if (state.phase === "HUG") {
+      state.hugT += dt;
+      const hk = clamp(state.hugT / TIM.hugTransitionDuration, 0, 1);
+      state.hugP = easeInOutSine(hk);
+      if (!state.titleShown && state.hugT >= TIM.textFadeDelay) {
+        state.titleShown = true;
+        finaleEl.classList.add("visible");
+        positionFinale();
+      }
+      if (state.titleShown && !state.replayShown && state.hugT >= TIM.textFadeDelay + TIM.replayDelay) {
+        state.replayShown = true;
+        replayBtn.classList.add("visible");
+      }
+    }
+
+    // Плавный вес походки (мягкий старт и мягкая остановка без «отпрыгивания»)
+    let walkTarget = 0;
+    if (state.phase === "APPROACH") walkTarget = state.holding ? 1 : 0;
+    else if (state.phase === "AUTO_FINISH") {
+      const k = clamp(state.phaseTime / TIM.autoFinishDuration, 0, 1);
+      walkTarget = 1 - smoothstep(0.28, 0.86, k);
+    }
+    const rate = walkTarget > state.walkAmt ? 9 : 5.4;
+    state.walkAmt += (walkTarget - state.walkAmt) * (1 - Math.exp(-dt * rate));
+    if (walkTarget === 0 && state.walkAmt < 0.002) state.walkAmt = 0;
+
+    // Камера, тёплый свет, bloom, замедление снега
+    state.camScale = lerp(CONFIG.camera.startScale, CONFIG.camera.endScale, easeInOutSine(clamp(state.progress / 0.96, 0, 1)));
+    const hugWarm = state.phase === "HUG" ? smoothstep(0, 2.2, state.hugT) : 0;
+    state.warmGlow = Math.max(state.progress * 0.24, hugWarm);
+    state.bloom = state.phase === "HUG" ? smoothstep(0.02, 2.6, state.hugT) : 0;
+    state.timeScale = state.phase === "HUG" ? lerp(1, CONFIG.snow.hugTimeScale, smoothstep(0.03, 1.5, state.hugT)) : 1;
+
+    updateSnow(dt, state.time, state.timeScale);
+
+    // Следы на снегу
+    for (let i = state.footprints.length - 1; i >= 0; i--) {
+      const f = state.footprints[i];
+      f.age += dt;
+      if (f.age > f.life) state.footprints.splice(i, 1);
+    }
+    if (state.phase === "INTRO" || state.phase === "APPROACH" || state.phase === "AUTO_FINISH") {
+      const stepIdx = Math.floor(state.progress * VIEW.cycles * 2 + 1e-6);
+      if (stepIdx > state.lastStep) {
+        if (state.walkAmt > 0.3) {
+          for (let sIdx = state.lastStep + 1; sIdx <= stepIdx; sIdx++) {
+            spawnFootprint("boy", sIdx);
+            spawnFootprint("girl", sIdx);
+          }
+        }
+        state.lastStep = stepIdx;
+      }
+    }
+
+    const fp = computeFramePose();
+    state.fp = fp;
+    const hugP = state.phase === "HUG" ? state.hugP : 0;
+    const wind = fp.mode === "hug" ? lerp(1, 1.02, hugP) : 1 + 0.25 * state.walkAmt;
+    const hairWind = fp.mode === "hug" ? lerp(1, 1.42, hugP) : wind;
+    updateRopes(dt, state.time, computeAnchors(fp), wind, 1, hairWind);
+    updateBreaths(dt, fp);
+    updateSparks(dt);
+  }
+
+  /* ── Отрисовка кадра ────────────────────────────────────────── */
+  function drawCharacter(g, who, pose) {
+    const unit = who === "boy" ? VIEW.ub : VIEW.ug;
+    const facing = who === "boy" ? 1 : -1;
+    g.save();
+    g.translate(pose.charX, VIEW.groundY);
+    g.scale(facing * unit, unit);
+    if (who === "boy") renderBoy(g, pose);
+    else renderGirl(g, pose);
+    g.restore();
+  }
+
+  function render() {
+    const { dpr } = VIEW;
+    const t = state.time;
+    const fp = state.fp || (state.fp = computeFramePose());
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+
+    // Небо и два плана парка с параллаксом
+    drawLayerWithParallax(LAYERS.sky, 0.05);
+    drawLayerWithParallax(LAYERS.far, 0.22);
+    drawBokeh(t);
+    drawLayerWithParallax(LAYERS.mid, 0.42);
+    drawLayerWithParallax(LAYERS.ground, 1.0);
+
+    // Свет фонаря, тёплое пятно, следы
+    ctx.save();
+    applyCamera(ctx);
+    drawGroundWarmth(t);
+    drawLampBack(t);
+    drawHugBloomBehind();
+    drawLampStructure(t);
+    drawLampCore(t);
+    drawFootprints();
+    ctx.restore();
+
+    // Дальний и средний снег
+    drawSnowLayer(SNOW.far, false, t);
+    drawSnowLayer(SNOW.mid, false, t);
+
+    // Пара, дыхание, искры
+    ctx.save();
+    applyCamera(ctx);
+    drawSparks(false);
+    if (fp.mode === "hug") {
+      drawHugCouple(ctx, { p: state.phase === "HUG" ? state.hugP : 0, time: t });
+    } else {
+      drawCharacter(ctx, "boy", fp.boy);
+      drawCharacter(ctx, "girl", fp.girl);
+    }
+    drawBreathClouds();
+    drawSparks(true);
+    drawHugBloomFront();
+    ctx.restore();
+
+    // Ближний крупный снег — перед всем
+    drawSnowLayer(SNOW.near, true, t);
+  }
+
+  /* ── Интерфейс ──────────────────────────────────────────────── */
+  // Подпись встаёт под ногами пары (с учётом финального зума камеры),
+  // а на невысоких альбомных экранах — в свободное поле слева.
+  function positionFinale() {
+    const H = VIEW.H, W = VIEW.W;
+    const side = W > H * 1.15 && H <= 620;
+    finaleEl.classList.toggle("side", side);
+    if (side) {
+      finaleEl.style.bottom = "";
+      return;
+    }
+    const feetY = VIEW.camFocusY + (VIEW.groundY - VIEW.camFocusY) * state.camScale;
+    let safeBottom = 0;
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom");
+      safeBottom = parseFloat(v) || 0;
+    } catch (err) {}
+    const blockH = finaleEl.offsetHeight;
+    const tiny = H <= 560;
+    const gap = tiny ? Math.max(6, H * 0.022) : Math.max(12, H * 0.024);
+    const reserve = tiny ? 46 : (W < 430 ? 48 : 18);
+    const minBottom = safeBottom + reserve;
+    const bottom = Math.max(H - feetY - gap - blockH, minBottom);
+    finaleEl.style.bottom = bottom.toFixed(1) + "px";
+  }
+
+  function setHint(on) {
+    hintEl.classList.toggle("visible", !!on);
+  }
+
+  function resetScene() {
+    state.phase = "INTRO";
+    state.phaseTime = 0;
+    state.progress = 0;
+    state.autoStart = TIM.autoFinishAt;
+    state.walkAmt = 0;
+    state.holding = false;
+    state.everHeld = false;
+    state.idleTime = 0;
+    state.hintShown = false;
+    state.hugP = 0;
+    state.hugT = 0;
+    state.camScale = 1;
+    state.warmGlow = 0;
+    state.bloom = 0;
+    state.timeScale = 1;
+    state.lastStep = 0;
+    state.noteIdx = 0;
+    state.titleShown = false;
+    state.replayShown = false;
+    state.breathTimer.boy = 1.0;
+    state.breathTimer.girl = 1.9;
+    state.footprints.length = 0;
+    state.breaths.length = 0;
+    state.sparks.length = 0;
+    activePointer = null;
+    setHint(false);
+    finaleEl.classList.remove("visible", "side");
+    finaleEl.style.bottom = "";
+    replayBtn.classList.remove("visible");
+    const fp = computeFramePose();
+    state.fp = fp;
+    resetRopes(computeAnchors(fp));
+    last = performance.now();
+    render();
+  }
+
+  /* ── Ввод: удержание пальца/мыши ────────────────────────────── */
+  let activePointer = null;
+
+  function onHoldStart() {
+    Sound.init();
+    if (state.phase === "INTRO") {
+      state.phase = "APPROACH";
+      state.phaseTime = 0;
+    }
+    if (state.phase === "APPROACH") {
+      state.holding = true;
+      state.everHeld = true;
+      state.idleTime = 0;
+      if (state.hintShown) {
+        state.hintShown = false;
+        setHint(false);
+      }
+    }
+  }
+
+  function onHoldEnd() {
+    if (!state.holding) return;
+    state.holding = false;
+    state.idleTime = 0;
+    state.hintShown = false;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    if (activePointer !== null) return;
+    activePointer = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    onHoldStart();
+  });
+
+  function endPointer(e) {
+    if (activePointer === null || e.pointerId !== activePointer) return;
+    activePointer = null;
+    onHoldEnd();
+  }
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("lostpointercapture", endPointer);
+
+  // Запасной путь для браузеров без Pointer Events
+  canvas.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (activePointer === null) {
+      activePointer = "touch";
+      onHoldStart();
+    }
+  }, { passive: false });
+  canvas.addEventListener("touchend", (e) => {
+    if (activePointer === "touch" && e.touches.length === 0) {
+      activePointer = null;
+      onHoldEnd();
+    }
+  }, { passive: false });
+  canvas.addEventListener("touchcancel", () => {
+    if (activePointer === "touch") {
+      activePointer = null;
+      onHoldEnd();
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.getElementById("stage").addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // Клавиатура для десктопа: пробел / Enter — удерживать
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    if (e.code !== "Space" && e.code !== "Enter") return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === "BUTTON") return;
+    e.preventDefault();
+    if (activePointer === null) {
+      activePointer = "key";
+      onHoldStart();
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code !== "Space" && e.code !== "Enter") return;
+    if (activePointer === "key") {
+      activePointer = null;
+      onHoldEnd();
+    }
+  });
+
+  /* ── Кнопки ─────────────────────────────────────────────────── */
+  soundBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    Sound.init();
+  });
+  soundBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    Sound.init();
+    const on = !Sound.isEnabled();
+    Sound.setEnabled(on);
+    soundBtn.classList.toggle("muted", !on);
+    soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    soundBtn.setAttribute("aria-label", on ? "Выключить звук" : "Включить звук");
+  });
+
+  replayBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    Sound.init();
+  });
+  replayBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    Sound.init();
+    resetScene();
+  });
+
+  /* ── Размер окна, вкладка, цикл ─────────────────────────────── */
+  let last = performance.now();
+  let resizeTimer = 0;
+
+  function applyLayout() {
+    computeLayout();
+    buildStatic();
+    buildGlowSprites();
+    buildGrain();
+    buildRopes();
+    state.footprints.length = 0;
+    state.breaths.length = 0;
+    if (state.phase === "HUG") initSparks(true);
+    const fp = computeFramePose();
+    state.fp = fp;
+    resetRopes(computeAnchors(fp));
+    if (state.titleShown) positionFinale();
+    last = performance.now();
+    render();
+  }
+
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(applyLayout, 120);
+  }
+  window.addEventListener("resize", onResize);
+  window.addEventListener("orientationchange", onResize);
+
+  document.addEventListener("visibilitychange", () => {
+    // При возврате на вкладку не даём dt накопить скачок
+    if (!document.hidden) last = performance.now();
+  });
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (document.hidden) { last = now; return; }
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (!(dt > 0)) return;
+    update(dt);
+    render();
+  }
+
+  /* ── Старт ──────────────────────────────────────────────────── */
+  function boot() {
+    computeLayout();
+    buildStatic();
+    buildGlowSprites();
+    buildGrain();
+    buildRopes();
+    const fp = computeFramePose();
+    state.fp = fp;
+    resetRopes(computeAnchors(fp));
+    render();
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  /* Небольшой отладочный доступ (не влияет на сцену) */
+  window.__scene = {
+    state, VIEW, CONFIG,
+    hold(v) { if (v) onHoldStart(); else { activePointer = null; onHoldEnd(); } },
+    reset() { resetScene(); },
+    advance(sec) {
+      const n = Math.max(1, Math.round(sec / 0.016));
+      for (let i = 0; i < n; i++) update(0.016);
+      render();
+    },
+    render
+  };
+
+  boot();
+})();
+</script>
+</body>
+</html>
